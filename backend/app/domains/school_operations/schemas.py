@@ -185,6 +185,49 @@ class AttendanceRecordUpdateRequest(BaseModel):
         return self
 
 
+class CommunicationChannelRequest(BaseModel):
+    channels: list[str] = Field(default_factory=lambda: ["email", "whatsapp"])
+
+    @model_validator(mode="after")
+    def validate_channels(self) -> "CommunicationChannelRequest":
+        allowed = {"email", "whatsapp"}
+        if not self.channels:
+            raise ValueError("Select at least one notification channel.")
+        invalid = sorted(set(self.channels) - allowed)
+        if invalid:
+            raise ValueError("Notification channels must be email or whatsapp.")
+        return self
+
+
+class ClassReminderCreateRequest(CommunicationChannelRequest):
+    class_id: str
+    session_date: date | None = None
+    subject: str = Field(min_length=1, max_length=200)
+    message: str = Field(min_length=1, max_length=4000)
+    scheduled_for: datetime | None = None
+
+
+class AnnouncementCreateRequest(CommunicationChannelRequest):
+    audience: str = Field(default="all_students", max_length=32)
+    class_id: str | None = None
+    student_ids: list[str] = Field(default_factory=list)
+    category: str = Field(default="general", max_length=80)
+    subject: str = Field(min_length=1, max_length=200)
+    message: str = Field(min_length=1, max_length=4000)
+    scheduled_for: datetime | None = None
+
+    @model_validator(mode="after")
+    def validate_audience(self) -> "AnnouncementCreateRequest":
+        allowed = {"all_students", "class", "students"}
+        if self.audience not in allowed:
+            raise ValueError("Audience must be all_students, class, or students.")
+        if self.audience == "class" and not self.class_id:
+            raise ValueError("Class announcements require a class.")
+        if self.audience == "students" and not self.student_ids:
+            raise ValueError("Student announcements require at least one student.")
+        return self
+
+
 class RegistrationCreateRequest(BaseModel):
     student: StudentBase
     requested_program_id: str | None = None
@@ -456,6 +499,12 @@ class ConsentFormListResponse(BaseModel):
 
 class CommunicationReminderListResponse(BaseModel):
     reminders: list[CommunicationReminderResponse]
+
+
+class CommunicationReminderCreatedResponse(BaseModel):
+    reminders: list[CommunicationReminderResponse]
+    created_count: int
+    skipped_count: int
 
 
 class AttendanceRecordListResponse(BaseModel):

@@ -270,6 +270,78 @@ def test_attendance_records_can_be_upserted_and_filtered(client: TestClient) -> 
     assert invalid_response.status_code == 422
 
 
+def test_class_reminders_create_email_and_whatsapp_outbox(
+    client: TestClient,
+) -> None:
+    login(client)
+    class_id = create_class(client)
+    student_response = client.post(
+        "/api/admin/school/students",
+        json={
+            "first_name": "Meera",
+            "last_name": "Patel",
+            "contact_email": "meera@example.com",
+            "contact_phone": "+447700900123",
+            "assignments": [{"class_id": class_id}],
+        },
+    )
+
+    response = client.post(
+        "/api/admin/school/reminders/class",
+        json={
+            "class_id": class_id,
+            "session_date": "2026-05-02",
+            "channels": ["email", "whatsapp"],
+            "subject": "Class reminder",
+            "message": "Please arrive ten minutes early.",
+        },
+    )
+
+    assert student_response.status_code == 200
+    assert response.status_code == 200
+    assert response.json()["created_count"] == 2
+    assert response.json()["skipped_count"] == 0
+    assert {item["channel"] for item in response.json()["reminders"]} == {
+        "email",
+        "whatsapp",
+    }
+
+
+def test_announcements_can_target_selected_students(
+    client: TestClient,
+) -> None:
+    login(client)
+    student_response = client.post(
+        "/api/admin/school/students",
+        json={
+            "first_name": "Kavya",
+            "contact_email": "kavya@example.com",
+        },
+    )
+    student_id = student_response.json()["id"]
+
+    response = client.post(
+        "/api/admin/school/reminders/announcements",
+        json={
+            "audience": "students",
+            "student_ids": [student_id],
+            "channels": ["email"],
+            "category": "payment",
+            "subject": "Payment reminder",
+            "message": "Please check your student portal for outstanding fees.",
+        },
+    )
+
+    assert student_response.status_code == 200
+    assert response.status_code == 200
+    assert response.json()["created_count"] == 1
+    reminder = response.json()["reminders"][0]
+    assert reminder["student_id"] == student_id
+    assert reminder["channel"] == "email"
+    assert reminder["status"] == "ready_to_send"
+    assert "Announcement type: payment" in reminder["message"]
+
+
 def test_student_portal_lists_attendance_with_counts_and_terms(
     client: TestClient,
 ) -> None:

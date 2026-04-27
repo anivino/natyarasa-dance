@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import {
   Archive,
   BookOpen,
@@ -20,6 +20,7 @@ import {
   Plus,
   RefreshCw,
   Save,
+  Send,
   UserRound,
   Users,
   X,
@@ -918,17 +919,379 @@ function ConsentFormsScreen(props: CommonScreenProps) {
 }
 
 function RemindersScreen(props: CommonScreenProps) {
+  const [classReminder, setClassReminder] = useState({
+    channels: ["email", "whatsapp"],
+    class_id: "",
+    message: "",
+    scheduled_for: "",
+    session_date: "",
+    subject: "Natyarasa class reminder",
+  });
+  const [announcement, setAnnouncement] = useState({
+    audience: "all_students",
+    category: "general",
+    channels: ["email", "whatsapp"],
+    class_id: "",
+    message: "",
+    scheduled_for: "",
+    student_ids: [] as string[],
+    subject: "",
+  });
+  const activeClasses = props.classes.filter(isActive);
+  const activeStudents = props.students.filter(isActive);
+
+  function updateChannels(
+    channels: string[],
+    value: string,
+    checked: boolean,
+  ): string[] {
+    const next = checked
+      ? Array.from(new Set([...channels, value]))
+      : channels.filter((channel) => channel !== value);
+    return next.length ? next : channels;
+  }
+
+  async function submitClassReminder() {
+    props.setMessage("");
+    if (!classReminder.class_id || !classReminder.subject || !classReminder.message) {
+      props.setMessage("Choose a class, subject, and message for the reminder.");
+      return;
+    }
+    try {
+      const payload = {
+        ...classReminder,
+        scheduled_for: classReminder.scheduled_for || null,
+        session_date: classReminder.session_date || null,
+      };
+      const response = await apiPost<{
+        created_count: number;
+        skipped_count: number;
+      }>("/admin/school/reminders/class", payload);
+      props.setMessage(
+        `Created ${response.created_count} reminder(s). ${response.skipped_count} student(s) had no selected contact channel.`,
+      );
+      setClassReminder((current) => ({ ...current, message: "", session_date: "" }));
+      await props.onChange();
+    } catch (caught) {
+      props.setMessage(getApiErrorMessage(caught));
+    }
+  }
+
+  async function submitAnnouncement() {
+    props.setMessage("");
+    if (!announcement.subject || !announcement.message) {
+      props.setMessage("Add a subject and message for the announcement.");
+      return;
+    }
+    if (announcement.audience === "class" && !announcement.class_id) {
+      props.setMessage("Choose a class for this announcement.");
+      return;
+    }
+    if (announcement.audience === "students" && announcement.student_ids.length === 0) {
+      props.setMessage("Choose at least one student for this announcement.");
+      return;
+    }
+    try {
+      const payload = {
+        ...announcement,
+        class_id: announcement.audience === "class" ? announcement.class_id : null,
+        scheduled_for: announcement.scheduled_for || null,
+        student_ids:
+          announcement.audience === "students" ? announcement.student_ids : [],
+      };
+      const response = await apiPost<{
+        created_count: number;
+        skipped_count: number;
+      }>("/admin/school/reminders/announcements", payload);
+      props.setMessage(
+        `Created ${response.created_count} notification(s). ${response.skipped_count} student(s) had no selected contact channel.`,
+      );
+      setAnnouncement((current) => ({ ...current, message: "", subject: "" }));
+      await props.onChange();
+    } catch (caught) {
+      props.setMessage(getApiErrorMessage(caught));
+    }
+  }
+
   return (
-    <ReadOnlyScreen
-      columns={[
-        ["Channel", (row: CommunicationReminder) => row.channel],
-        ["Recipient", (row: CommunicationReminder) => row.recipient],
-        ["Subject", (row: CommunicationReminder) => row.subject],
-        ["Status", (row: CommunicationReminder) => row.status],
-      ]}
-      records={props.reminders}
-      title="Reminder outbox"
-    />
+    <section className="management-layout">
+      <div className="panel form-panel">
+        <PanelTitle title="Class reminders" />
+        <div className="form-grid">
+          <label>
+            <span>Class</span>
+            <select
+              onChange={(event) =>
+                setClassReminder((current) => ({
+                  ...current,
+                  class_id: event.target.value,
+                }))
+              }
+              value={classReminder.class_id}
+            >
+              <option value="">Select class</option>
+              {activeClasses.map((danceClass) => (
+                <option key={danceClass.id} value={danceClass.id}>
+                  {danceClass.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span>Class date</span>
+            <input
+              onChange={(event) =>
+                setClassReminder((current) => ({
+                  ...current,
+                  session_date: event.target.value,
+                }))
+              }
+              type="date"
+              value={classReminder.session_date}
+            />
+          </label>
+          <label>
+            <span>Schedule send time</span>
+            <input
+              onChange={(event) =>
+                setClassReminder((current) => ({
+                  ...current,
+                  scheduled_for: event.target.value,
+                }))
+              }
+              type="datetime-local"
+              value={classReminder.scheduled_for}
+            />
+          </label>
+          <ChannelPicker
+            channels={classReminder.channels}
+            onChange={(value, checked) =>
+              setClassReminder((current) => ({
+                ...current,
+                channels: updateChannels(current.channels, value, checked),
+              }))
+            }
+          />
+          <label className="wide-field">
+            <span>Subject</span>
+            <input
+              onChange={(event) =>
+                setClassReminder((current) => ({
+                  ...current,
+                  subject: event.target.value,
+                }))
+              }
+              value={classReminder.subject}
+            />
+          </label>
+          <label className="wide-field">
+            <span>Message</span>
+            <textarea
+              onChange={(event) =>
+                setClassReminder((current) => ({
+                  ...current,
+                  message: event.target.value,
+                }))
+              }
+              rows={4}
+              value={classReminder.message}
+            />
+          </label>
+          <button className="primary-action" onClick={submitClassReminder} type="button">
+            <Send size={17} />
+            Create class notifications
+          </button>
+        </div>
+      </div>
+
+      <div className="panel form-panel">
+        <PanelTitle title="Announcement notifications" />
+        <div className="form-grid">
+          <label>
+            <span>Audience</span>
+            <select
+              onChange={(event) =>
+                setAnnouncement((current) => ({
+                  ...current,
+                  audience: event.target.value,
+                }))
+              }
+              value={announcement.audience}
+            >
+              <option value="all_students">All active students</option>
+              <option value="class">Specific class</option>
+              <option value="students">Selected students</option>
+            </select>
+          </label>
+          {announcement.audience === "class" ? (
+            <label>
+              <span>Class</span>
+              <select
+                onChange={(event) =>
+                  setAnnouncement((current) => ({
+                    ...current,
+                    class_id: event.target.value,
+                  }))
+                }
+                value={announcement.class_id}
+              >
+                <option value="">Select class</option>
+                {activeClasses.map((danceClass) => (
+                  <option key={danceClass.id} value={danceClass.id}>
+                    {danceClass.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+          {announcement.audience === "students" ? (
+            <label className="wide-field">
+              <span>Students</span>
+              <select
+                multiple
+                onChange={(event) =>
+                  setAnnouncement((current) => ({
+                    ...current,
+                    student_ids: Array.from(event.target.selectedOptions).map(
+                      (item) => item.value,
+                    ),
+                  }))
+                }
+                size={Math.min(Math.max(activeStudents.length, 4), 9)}
+                value={announcement.student_ids}
+              >
+                {activeStudents.map((student) => (
+                  <option key={student.id} value={student.id}>
+                    {displayStudent(student)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+          <label>
+            <span>Type</span>
+            <select
+              onChange={(event) =>
+                setAnnouncement((current) => ({
+                  ...current,
+                  category: event.target.value,
+                }))
+              }
+              value={announcement.category}
+            >
+              <option value="general">General instruction</option>
+              <option value="schedule">Class schedule</option>
+              <option value="payment">Payment reminder</option>
+              <option value="class_reminder">Class reminder</option>
+              <option value="cancellation">Cancellation</option>
+            </select>
+          </label>
+          <label>
+            <span>Schedule send time</span>
+            <input
+              onChange={(event) =>
+                setAnnouncement((current) => ({
+                  ...current,
+                  scheduled_for: event.target.value,
+                }))
+              }
+              type="datetime-local"
+              value={announcement.scheduled_for}
+            />
+          </label>
+          <ChannelPicker
+            channels={announcement.channels}
+            onChange={(value, checked) =>
+              setAnnouncement((current) => ({
+                ...current,
+                channels: updateChannels(current.channels, value, checked),
+              }))
+            }
+          />
+          <label className="wide-field">
+            <span>Subject</span>
+            <input
+              onChange={(event) =>
+                setAnnouncement((current) => ({
+                  ...current,
+                  subject: event.target.value,
+                }))
+              }
+              value={announcement.subject}
+            />
+          </label>
+          <label className="wide-field">
+            <span>Message</span>
+            <textarea
+              onChange={(event) =>
+                setAnnouncement((current) => ({
+                  ...current,
+                  message: event.target.value,
+                }))
+              }
+              rows={4}
+              value={announcement.message}
+            />
+          </label>
+          <button className="primary-action" onClick={submitAnnouncement} type="button">
+            <Send size={17} />
+            Create announcement notifications
+          </button>
+        </div>
+      </div>
+
+      <div className="panel wide-panel">
+        <PanelTitle title="Reminder outbox" />
+        <ResponsiveTable
+          columns={[
+            ["Channel", (row: CommunicationReminder) => row.channel],
+            ["Recipient", (row: CommunicationReminder) => row.recipient],
+            ["Subject", (row: CommunicationReminder) => row.subject],
+            ["Status", (row: CommunicationReminder) => row.status],
+            [
+              "Send",
+              (row: CommunicationReminder) => {
+                const href = notificationHref(row);
+                return href ? (
+                  <a href={href} rel="noreferrer" target="_blank">
+                    Open
+                  </a>
+                ) : (
+                  "Unavailable"
+                );
+              },
+            ],
+          ]}
+          records={props.reminders}
+        />
+      </div>
+    </section>
+  );
+}
+
+function ChannelPicker({
+  channels,
+  onChange,
+}: {
+  channels: string[];
+  onChange: (value: string, checked: boolean) => void;
+}) {
+  return (
+    <div className="checkbox-row wide-field">
+      {[
+        ["email", "Email"],
+        ["whatsapp", "WhatsApp"],
+      ].map(([value, label]) => (
+        <label key={value}>
+          <input
+            checked={channels.includes(value)}
+            onChange={(event) => onChange(value, event.target.checked)}
+            type="checkbox"
+          />
+          <span>{label}</span>
+        </label>
+      ))}
+    </div>
   );
 }
 
@@ -1110,7 +1473,7 @@ function ReadOnlyScreen<T extends { id: string }>(props: {
 
 function ResponsiveTable<T extends { id: string; status?: string }>(props: {
   archive?: (id: string) => Promise<void>;
-  columns: [string, (record: T) => string][];
+  columns: [string, (record: T) => ReactNode][];
   edit?: (record: T) => void;
   records: T[];
 }) {
@@ -1220,6 +1583,19 @@ function displayStudent(student: Student | undefined) {
   return [student.preferred_name, student.first_name, student.last_name]
     .filter(Boolean)
     .join(" ");
+}
+
+function notificationHref(reminder: CommunicationReminder) {
+  const message = `${reminder.subject}\n\n${reminder.message}`;
+  if (reminder.channel === "email") {
+    return `mailto:${reminder.recipient}?subject=${encodeURIComponent(reminder.subject)}&body=${encodeURIComponent(reminder.message)}`;
+  }
+  if (reminder.channel === "whatsapp") {
+    const phone = reminder.recipient.replace(/[^\d]/g, "");
+    if (!phone) return "";
+    return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+  }
+  return "";
 }
 
 function displayTeacher(teacher: Teacher | undefined) {

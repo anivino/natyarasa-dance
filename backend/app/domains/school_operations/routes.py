@@ -9,6 +9,7 @@ from backend.app.domains.auth.dependencies import get_current_admin
 from backend.app.domains.auth.models import AdminUser
 from backend.app.domains.school_operations.errors import SchoolOperationsError
 from backend.app.domains.school_operations.schemas import (
+    AnnouncementCreateRequest,
     AttendanceRecordListResponse,
     AttendanceRecordRequest,
     AttendanceRecordResponse,
@@ -21,6 +22,8 @@ from backend.app.domains.school_operations.schemas import (
     ClassListResponse,
     ClassResponse,
     ClassUpdateRequest,
+    ClassReminderCreateRequest,
+    CommunicationReminderCreatedResponse,
     CommunicationReminderListResponse,
     ConsentFormListResponse,
     DanceOptionCreateRequest,
@@ -491,6 +494,45 @@ def list_reminders(
 ) -> CommunicationReminderListResponse:
     _ = current_admin
     return CommunicationReminderListResponse(reminders=service.list_reminders())
+
+
+@router.post("/reminders/class", response_model=CommunicationReminderCreatedResponse)
+def create_class_reminders(
+    payload: ClassReminderCreateRequest,
+    current_admin: CurrentAdmin,
+    service: SchoolService,
+) -> CommunicationReminderCreatedResponse:
+    _ = current_admin
+    try:
+        reminders, skipped_count = service.create_class_reminders(payload)
+    except SchoolOperationsError as error:
+        raise school_http_exception(error) from error
+    return CommunicationReminderCreatedResponse(
+        reminders=reminders,
+        created_count=len(reminders),
+        skipped_count=skipped_count,
+    )
+
+
+@router.post(
+    "/reminders/announcements",
+    response_model=CommunicationReminderCreatedResponse,
+)
+def create_announcement(
+    payload: AnnouncementCreateRequest,
+    current_admin: CurrentAdmin,
+    service: SchoolService,
+) -> CommunicationReminderCreatedResponse:
+    _ = current_admin
+    try:
+        reminders, skipped_count = service.create_announcement(payload)
+    except SchoolOperationsError as error:
+        raise school_http_exception(error) from error
+    return CommunicationReminderCreatedResponse(
+        reminders=reminders,
+        created_count=len(reminders),
+        skipped_count=skipped_count,
+    )
 
 
 @router.post(

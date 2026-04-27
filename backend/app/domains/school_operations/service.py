@@ -40,9 +40,11 @@ from backend.app.domains.school_operations.repository import (
     archive_record,
 )
 from backend.app.domains.school_operations.schemas import (
+    AnnouncementCreateRequest,
     AttendanceRecordRequest,
     AttendanceRecordUpdateRequest,
     ClassCreateRequest,
+    ClassReminderCreateRequest,
     ClassUpdateRequest,
     ClassEnquiryCreateRequest,
     ClassEnquiryUpdateRequest,
@@ -304,6 +306,59 @@ class SchoolOperationsService:
     def list_reminders(self) -> list[CommunicationReminder]:
         return self._reminders.list()
 
+    def create_class_reminders(
+        self, payload: ClassReminderCreateRequest
+    ) -> tuple[list[CommunicationReminder], int]:
+        dance_class = self._require_active_class(payload.class_id)
+        students = self._students.list(active_only=True)
+        recipients = [
+            student
+            for student in students
+            if any(
+                assignment.class_id == dance_class.id
+                and assignment.status == ACTIVE_STATUS
+                for assignment in student.assignments
+            )
+        ]
+        subject = payload.subject.strip()
+        date_line = (
+            f"\nClass date: {payload.session_date.isoformat()}"
+            if payload.session_date
+            else ""
+        )
+        message = (
+            f"{payload.message.strip()}\n\nClass: {dance_class.name}"
+            f"\nSchedule: {dance_class.schedule_label}{date_line}"
+        )
+        reminders, skipped_count = self._create_student_notification_outbox(
+            students=recipients,
+            channels=payload.channels,
+            subject=subject,
+            message=message,
+            scheduled_for=payload.scheduled_for,
+        )
+        self._session.commit()
+        return reminders, skipped_count
+
+    def create_announcement(
+        self, payload: AnnouncementCreateRequest
+    ) -> tuple[list[CommunicationReminder], int]:
+        recipients = self._announcement_recipients(payload)
+        subject = payload.subject.strip()
+        message = (
+            f"{payload.message.strip()}\n\n"
+            f"Announcement type: {payload.category.strip() or 'general'}"
+        )
+        reminders, skipped_count = self._create_student_notification_outbox(
+            students=recipients,
+            channels=payload.channels,
+            subject=subject,
+            message=message,
+            scheduled_for=payload.scheduled_for,
+        )
+        self._session.commit()
+        return reminders, skipped_count
+
     def assign_student(
         self, student_id: str, payload: StudentAssignmentCreateRequest
     ) -> StudentAssignment:
@@ -536,6 +591,79 @@ class SchoolOperationsService:
                     status="pending_provider",
                 )
             )
+
+    def _announcement_recipients(
+        self, payload: AnnouncementCreateRequest
+    ) -> list[Student]:
+        if payload.audience == "all_students":
+            return self._students.list(active_only=True)
+
+        if payload.audience == "class":
+            dance_class = self._require_active_class(payload.class_id or "")
+            return [
+                student
+                for student in self._students.list(active_only=True)
+                if any(
+                    assignment.class_id == dance_class.id
+                    and assignment.status == ACTIVE_STATUS
+                    for assignment in student.assignments
+                )
+            ]
+
+        seen_ids = set()
+        students = []
+        for student_id in payload.student_ids:
+            if student_id in seen_ids:
+                continue
+            seen_ids.add(student_id)
+            students.append(self._require_active_student(student_id))
+        return students
+
+    def _create_student_notification_outbox(
+        self,
+        students: list[Student],
+        channels: list[str],
+        subject: str,
+        message: str,
+        scheduled_for: datetime | None,
+    ) -> tuple[list[CommunicationReminder], int]:
+        reminders: list[CommunicationReminder] = []
+        skipped_count = 0
+        for student in students:
+            created_for_student = False
+            if "email" in channels and student.contact_email:
+                reminders.append(
+                    self._reminders.create(
+                        CommunicationReminder(
+                            student_id=student.id,
+                            channel="email",
+                            recipient=student.contact_email,
+                            subject=subject,
+                            message=message,
+                            scheduled_for=scheduled_for,
+                            status="ready_to_send",
+                        )
+                    )
+                )
+                created_for_student = True
+            if "whatsapp" in channels and student.contact_phone:
+                reminders.append(
+                    self._reminders.create(
+                        CommunicationReminder(
+                            student_id=student.id,
+                            channel="whatsapp",
+                            recipient=student.contact_phone,
+                            subject=subject,
+                            message=message,
+                            scheduled_for=scheduled_for,
+                            status="ready_to_send",
+                        )
+                    )
+                )
+                created_for_student = True
+            if not created_for_student:
+                skipped_count += 1
+        return reminders, skipped_count
 
     def _delivery_methods(self, email: str | None, phone: str | None) -> list[str]:
         methods = []

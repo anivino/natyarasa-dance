@@ -745,6 +745,29 @@ button:focus-visible {
   outline-offset: 2px;
 }
 
+.checkbox-row {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.checkbox-row label {
+  align-items: center;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  display: inline-flex;
+  gap: 8px;
+  min-height: 42px;
+  padding: 8px 12px;
+}
+
+.checkbox-row input {
+  min-height: auto;
+  width: auto;
+}
+
 .primary-action,
 .secondary-action,
 .ghost-action,
@@ -936,6 +959,10 @@ button:focus-visible {
 
 .management-layout.single-panel {
   grid-template-columns: 1fr;
+}
+
+.management-layout .wide-panel {
+  grid-column: 1 / -1;
 }
 
 .panel {
