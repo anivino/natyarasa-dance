@@ -1,0 +1,84 @@
+nameOverride: ""
+fullnameOverride: ""
+
+backend:
+  image:
+    repository: ghcr.io/your-org/natyarasa-backend
+    tag: latest
+    pullPolicy: IfNotPresent
+  replicas: 2
+  service:
+    port: 8000
+  auth:
+    cookieName: natyarasa_admin_session
+    cookieSecure: "false"
+    sessionTtlSeconds: "28800"
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+frontend:
+  image:
+    repository: ghcr.io/your-org/natyarasa-frontend
+    tag: latest
+    pullPolicy: IfNotPresent
+  replicas: 2
+  service:
+    port: 3000
+    type: ClusterIP
+  apiBaseUrl: http://natyarasa-backend:8000
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+migrations:
+  enabled: true
+  backoffLimit: 3
+
+database:
+  # Use postgresql.enabled=true for local/minikube/kind style deployments.
+  # For managed databases, set postgresql.enabled=false and externalUrl.
+  externalUrl: ""
+
+postgresql:
+  enabled: true
+  image: postgres:16-alpine
+  database: natyarasa
+  username: natyarasa
+  password: change-me
+  persistence:
+    enabled: true
+    size: 10Gi
+
+existingSecret:
+  enabled: false
+  name: ""
+  databaseUrlKey: NATYARASA_DATABASE_URL
+  postgresDbKey: POSTGRES_DB
+  postgresUserKey: POSTGRES_USER
+  postgresPasswordKey: POSTGRES_PASSWORD
+
+ingress:
+  enabled: false
+  className: nginx
+  host: natyarasa.local
+  annotations: {}
+  tls: []
+
+imagePullSecrets: []
+
+podAnnotations: {}
+
+nodeSelector: {}
+
+tolerations: []
+
+affinity: {}

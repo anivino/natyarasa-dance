@@ -1,0 +1,294 @@
+"use client";
+
+import { FormEvent, useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  ArrowLeft,
+  CreditCard,
+  LogIn,
+  LogOut,
+  Save,
+  UserPlus,
+  UserRound,
+} from "lucide-react";
+import {
+  StudentPortalPayments,
+  StudentPortalProfile,
+  apiGet,
+  apiPatch,
+  apiPost,
+  getApiErrorMessage,
+} from "@/lib/api";
+
+type Mode = "login" | "register";
+
+export default function StudentPortalPage() {
+  const [mode, setMode] = useState<Mode>("login");
+  const [student, setStudent] = useState<StudentPortalProfile | null>(null);
+  const [payments, setPayments] = useState<StudentPortalPayments | null>(null);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    loadPortal();
+  }, []);
+
+  async function loadPortal() {
+    setIsLoading(true);
+    setError("");
+    try {
+      const profile = await apiGet<{ student: StudentPortalProfile }>("/student/me");
+      setStudent(profile.student);
+      const paymentData = await apiGet<StudentPortalPayments>("/student/payments");
+      setPayments(paymentData);
+    } catch {
+      setStudent(null);
+      setPayments(null);
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  async function submitAuth(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setMessage("");
+    setIsSubmitting(true);
+    const payload = Object.fromEntries(new FormData(event.currentTarget).entries());
+    try {
+      const endpoint = mode === "login" ? "/student/login" : "/student/register";
+      const profile = await apiPost<{ student: StudentPortalProfile }>(endpoint, payload);
+      setStudent(profile.student);
+      const paymentData = await apiGet<StudentPortalPayments>("/student/payments");
+      setPayments(paymentData);
+      event.currentTarget.reset();
+    } catch (caught) {
+      setError(getApiErrorMessage(caught));
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function updateProfile(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setMessage("");
+    setIsSubmitting(true);
+    const payload = Object.fromEntries(new FormData(event.currentTarget).entries());
+    try {
+      const profile = await apiPatch<{ student: StudentPortalProfile }>("/student/me", payload);
+      setStudent(profile.student);
+      setMessage("Profile updated.");
+    } catch (caught) {
+      setError(getApiErrorMessage(caught));
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function logout() {
+    await apiPost("/student/logout", {});
+    setStudent(null);
+    setPayments(null);
+    setMode("login");
+  }
+
+  if (isLoading) {
+    return (
+      <main className="student-portal-screen">
+        <section className="student-portal-panel">Loading student portal</section>
+      </main>
+    );
+  }
+
+  return (
+    <main className="student-portal-screen">
+      <section className="student-portal-shell">
+        <header className="student-portal-header">
+          <div>
+            <p className="eyebrow">Student Portal</p>
+            <h1>Natyarasa student self-service</h1>
+          </div>
+          <div className="student-portal-actions">
+            <Link className="secondary-action" href="/">
+              <ArrowLeft size={16} />
+              Home
+            </Link>
+            {student ? (
+              <button className="ghost-action" onClick={logout} type="button">
+                <LogOut size={16} />
+                Sign out
+              </button>
+            ) : null}
+          </div>
+        </header>
+
+        {student ? (
+          <div className="student-portal-grid">
+            <section className="student-portal-panel">
+              <div className="panel-title">
+                <div>
+                  <p className="eyebrow">Profile</p>
+                  <h2>{displayName(student)}</h2>
+                </div>
+                <UserRound size={22} />
+              </div>
+              <form className="student-profile-form" onSubmit={updateProfile}>
+                <label>
+                  <span>First name</span>
+                  <input name="first_name" defaultValue={student.first_name ?? ""} />
+                </label>
+                <label>
+                  <span>Last name</span>
+                  <input name="last_name" defaultValue={student.last_name ?? ""} />
+                </label>
+                <label>
+                  <span>Preferred name</span>
+                  <input name="preferred_name" defaultValue={student.preferred_name ?? ""} />
+                </label>
+                <label>
+                  <span>Email</span>
+                  <input
+                    name="contact_email"
+                    type="email"
+                    defaultValue={student.contact_email ?? ""}
+                  />
+                </label>
+                <label>
+                  <span>Phone</span>
+                  <input name="contact_phone" defaultValue={student.contact_phone ?? ""} />
+                </label>
+                <label>
+                  <span>Guardian</span>
+                  <input name="guardian_name" defaultValue={student.guardian_name ?? ""} />
+                </label>
+                <button className="primary-action" disabled={isSubmitting} type="submit">
+                  <Save size={16} />
+                  {isSubmitting ? "Saving" : "Save profile"}
+                </button>
+              </form>
+              {message ? <div className="alert">{message}</div> : null}
+              {error ? <div className="alert error">{error}</div> : null}
+            </section>
+
+            <section className="student-portal-panel">
+              <div className="panel-title">
+                <div>
+                  <p className="eyebrow">Payments</p>
+                  <h2>Outstanding balance</h2>
+                </div>
+                <CreditCard size={22} />
+              </div>
+              <div className="student-payment-summary">
+                <div>
+                  <span>Total due</span>
+                  <strong>{money(payments?.total_due)}</strong>
+                </div>
+                <div>
+                  <span>Total paid</span>
+                  <strong>{money(payments?.total_paid)}</strong>
+                </div>
+                <div className="warning">
+                  <span>Outstanding</span>
+                  <strong>{money(payments?.total_outstanding)}</strong>
+                </div>
+              </div>
+              <div className="student-payment-list">
+                {(payments?.payments ?? []).length ? (
+                  payments?.payments.map((payment) => (
+                    <article key={payment.id}>
+                      <div>
+                        <strong>{payment.period_label ?? "Payment period"}</strong>
+                        <span>{payment.option_name ?? payment.period_type ?? "Payment"}</span>
+                      </div>
+                      <div>
+                        <strong>{money(payment.balance_due)}</strong>
+                        <span>{payment.status}</span>
+                      </div>
+                    </article>
+                  ))
+                ) : (
+                  <div className="empty-state">
+                    No payment records are assigned to your account yet.
+                  </div>
+                )}
+              </div>
+            </section>
+          </div>
+        ) : (
+          <section className="student-portal-panel auth-panel">
+            <div className="auth-tabs">
+              <button
+                className={mode === "login" ? "active" : ""}
+                onClick={() => setMode("login")}
+                type="button"
+              >
+                Sign in
+              </button>
+              <button
+                className={mode === "register" ? "active" : ""}
+                onClick={() => setMode("register")}
+                type="button"
+              >
+                Create login
+              </button>
+            </div>
+            <form className="form-stack" onSubmit={submitAuth}>
+              {mode === "register" ? (
+                <>
+                  <label>
+                    <span>First name</span>
+                    <input name="first_name" required />
+                  </label>
+                  <label>
+                    <span>Last name</span>
+                    <input name="last_name" />
+                  </label>
+                  <label>
+                    <span>Phone</span>
+                    <input name="contact_phone" />
+                  </label>
+                  <label>
+                    <span>Guardian</span>
+                    <input name="guardian_name" />
+                  </label>
+                </>
+              ) : null}
+              <label>
+                <span>Email</span>
+                <input name={mode === "login" ? "email" : "contact_email"} required type="email" />
+              </label>
+              <label>
+                <span>Password</span>
+                <input name="password" required type="password" minLength={8} />
+              </label>
+              {error ? <div className="alert error">{error}</div> : null}
+              <button className="primary-action" disabled={isSubmitting} type="submit">
+                {mode === "login" ? <LogIn size={16} /> : <UserPlus size={16} />}
+                {isSubmitting ? "Please wait" : mode === "login" ? "Sign in" : "Create login"}
+              </button>
+            </form>
+          </section>
+        )}
+      </section>
+    </main>
+  );
+}
+
+function displayName(student: StudentPortalProfile): string {
+  return (
+    student.preferred_name ||
+    [student.first_name, student.last_name].filter(Boolean).join(" ") ||
+    "Student"
+  );
+}
+
+function money(value: string | null | undefined): string {
+  const amount = Number(value ?? 0);
+  return new Intl.NumberFormat("en-GB", {
+    currency: "GBP",
+    style: "currency",
+  }).format(amount);
+}

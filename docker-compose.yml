@@ -1,0 +1,83 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: natyarasa
+      POSTGRES_USER: natyarasa
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in your local env file}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U natyarasa -d natyarasa"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      NATYARASA_DATABASE_URL: postgresql+psycopg://natyarasa:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in your local env file}@postgres:5432/natyarasa
+      NATYARASA_AUTH_COOKIE_SECURE: ${NATYARASA_AUTH_COOKIE_SECURE:-true}
+      NATYARASA_AUTH_SESSION_TTL_SECONDS: "28800"
+      NATYARASA_BOOTSTRAP_ADMIN_EMAIL: ${NATYARASA_BOOTSTRAP_ADMIN_EMAIL:?Set NATYARASA_BOOTSTRAP_ADMIN_EMAIL in your local env file}
+      NATYARASA_BOOTSTRAP_ADMIN_PASSWORD: ${NATYARASA_BOOTSTRAP_ADMIN_PASSWORD:?Set NATYARASA_BOOTSTRAP_ADMIN_PASSWORD in your local env file}
+      NATYARASA_BOOTSTRAP_ADMIN_DISPLAY_NAME: ${NATYARASA_BOOTSTRAP_ADMIN_DISPLAY_NAME:-Natyarasa Admin}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
+    command: >
+      sh -c "alembic upgrade head &&
+             python -m backend.app.domains.auth.bootstrap &&
+             uvicorn backend.app.main:app --host 0.0.0.0 --port 8000"
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    environment:
+      NATYARASA_FRONTEND_API_BASE_URL: http://backend:8000
+    depends_on:
+      - backend
+    ports:
+      - "127.0.0.1:3000:3000"
+
+  ngrok:
+    image: ngrok/ngrok:latest
+    restart: unless-stopped
+    depends_on:
+      - frontend
+    environment:
+      NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN:?Set NGROK_AUTHTOKEN in .env.public before starting the public stack}
+    command:
+      - http
+      - http://frontend:3000
+      - --log=stdout
+    ports:
+      - "127.0.0.1:4040:4040"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - frontend
+    environment:
+      DOMAIN: ${DOMAIN:-natyarasa.co.uk}
+      ACME_EMAIL: ${ACME_EMAIL:-admin@natyarasa.co.uk}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  postgres-data:
+  caddy-data:
+  caddy-config:

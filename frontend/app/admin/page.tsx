@@ -1,0 +1,1073 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  Archive,
+  BookOpen,
+  CalendarClock,
+  ClipboardSignature,
+  Clapperboard,
+  CreditCard,
+  Gauge,
+  Home,
+  Inbox,
+  Landmark,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Music2,
+  Plus,
+  RefreshCw,
+  Save,
+  UserRound,
+  Users,
+  X,
+} from "lucide-react";
+import { useRouter } from "next/navigation";
+import {
+  AdminProfile,
+  ClassRecord,
+  ClassEnquiry,
+  CommunicationReminder,
+  ConsentForm,
+  DanceOption,
+  GradeVideo,
+  PaymentOption,
+  PaymentPeriod,
+  PaymentSummary,
+  Program,
+  SchoolSummary,
+  Student,
+  StudentPayment,
+  Teacher,
+  apiGet,
+  apiPatch,
+  apiPost,
+  getApiErrorMessage,
+} from "@/lib/api";
+
+type SectionKey =
+  | "dashboard"
+  | "students"
+  | "teachers"
+  | "enquiries"
+  | "classes"
+  | "programs"
+  | "dance-options"
+  | "payment-options"
+  | "payment-periods"
+  | "student-payments"
+  | "grade-videos"
+  | "consent-forms"
+  | "reminders";
+
+type LoadState = "loading" | "ready" | "error";
+
+const sections = [
+  { key: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { key: "students", label: "Students", icon: Users },
+  { key: "teachers", label: "Teachers", icon: UserRound },
+  { key: "enquiries", label: "Enquiries", icon: Inbox },
+  { key: "classes", label: "Classes", icon: CalendarClock },
+  { key: "programs", label: "Programs", icon: BookOpen },
+  { key: "dance-options", label: "Dance", icon: Music2 },
+  { key: "payment-options", label: "Payment options", icon: CreditCard },
+  { key: "payment-periods", label: "Periods", icon: Landmark },
+  { key: "student-payments", label: "Student payments", icon: Gauge },
+  { key: "grade-videos", label: "Grade videos", icon: Clapperboard },
+  { key: "consent-forms", label: "Consent forms", icon: ClipboardSignature },
+  { key: "reminders", label: "Reminders", icon: CalendarClock },
+] as const;
+
+const emptySchoolSummary: SchoolSummary = {
+  active_student_count: 0,
+  active_class_count: 0,
+  active_program_count: 0,
+};
+
+const emptyPaymentSummary: PaymentSummary = {
+  paid_count: 0,
+  pending_count: 0,
+  overdue_count: 0,
+  total_count: 0,
+};
+
+export default function AdminPage() {
+  const router = useRouter();
+  const [admin, setAdmin] = useState<AdminProfile | null>(null);
+  const [activeSection, setActiveSection] = useState<SectionKey>("dashboard");
+  const [isNavOpen, setIsNavOpen] = useState(false);
+  const [loadState, setLoadState] = useState<LoadState>("loading");
+  const [message, setMessage] = useState("");
+  const [schoolSummary, setSchoolSummary] = useState(emptySchoolSummary);
+  const [paymentSummary, setPaymentSummary] = useState(emptyPaymentSummary);
+  const [students, setStudents] = useState<Student[]>([]);
+  const [teachers, setTeachers] = useState<Teacher[]>([]);
+  const [enquiries, setEnquiries] = useState<ClassEnquiry[]>([]);
+  const [classes, setClasses] = useState<ClassRecord[]>([]);
+  const [programs, setPrograms] = useState<Program[]>([]);
+  const [danceOptions, setDanceOptions] = useState<DanceOption[]>([]);
+  const [paymentOptions, setPaymentOptions] = useState<PaymentOption[]>([]);
+  const [paymentPeriods, setPaymentPeriods] = useState<PaymentPeriod[]>([]);
+  const [studentPayments, setStudentPayments] = useState<StudentPayment[]>([]);
+  const [gradeVideos, setGradeVideos] = useState<GradeVideo[]>([]);
+  const [consentForms, setConsentForms] = useState<ConsentForm[]>([]);
+  const [reminders, setReminders] = useState<CommunicationReminder[]>([]);
+
+  const loadAll = useCallback(async () => {
+    setLoadState("loading");
+    setMessage("");
+    try {
+      const [
+        schoolSummaryResponse,
+        paymentSummaryResponse,
+        studentsResponse,
+        teachersResponse,
+        enquiriesResponse,
+        classesResponse,
+        programsResponse,
+        danceOptionsResponse,
+        paymentOptionsResponse,
+        paymentPeriodsResponse,
+        studentPaymentsResponse,
+        gradeVideosResponse,
+        consentFormsResponse,
+        remindersResponse,
+      ] = await Promise.all([
+        apiGet<SchoolSummary>("/admin/school/summary"),
+        apiGet<PaymentSummary>("/admin/payments/summary"),
+        apiGet<{ students: Student[] }>("/admin/school/students?active_only=false"),
+        apiGet<{ teachers: Teacher[] }>("/admin/school/teachers?active_only=false"),
+        apiGet<{ enquiries: ClassEnquiry[] }>("/admin/school/enquiries"),
+        apiGet<{ classes: ClassRecord[] }>("/admin/school/classes?active_only=false"),
+        apiGet<{ programs: Program[] }>("/admin/school/programs?active_only=false"),
+        apiGet<{ dance_options: DanceOption[] }>(
+          "/admin/school/dance-options?active_only=false",
+        ),
+        apiGet<{ payment_options: PaymentOption[] }>(
+          "/admin/payments/options?active_only=false",
+        ),
+        apiGet<{ payment_periods: PaymentPeriod[] }>(
+          "/admin/payments/periods?active_only=false",
+        ),
+        apiGet<{ student_payments: StudentPayment[] }>(
+          "/admin/payments/student-payments",
+        ),
+        apiGet<{ grade_videos: GradeVideo[] }>(
+          "/admin/school/grade-videos?active_only=false",
+        ),
+        apiGet<{ consent_forms: ConsentForm[] }>("/admin/school/consent-forms"),
+        apiGet<{ reminders: CommunicationReminder[] }>("/admin/school/reminders"),
+      ]);
+      setSchoolSummary(schoolSummaryResponse);
+      setPaymentSummary(paymentSummaryResponse);
+      setStudents(studentsResponse.students);
+      setTeachers(teachersResponse.teachers);
+      setEnquiries(enquiriesResponse.enquiries);
+      setClasses(classesResponse.classes);
+      setPrograms(programsResponse.programs);
+      setDanceOptions(danceOptionsResponse.dance_options);
+      setPaymentOptions(paymentOptionsResponse.payment_options);
+      setPaymentPeriods(paymentPeriodsResponse.payment_periods);
+      setStudentPayments(studentPaymentsResponse.student_payments);
+      setGradeVideos(gradeVideosResponse.grade_videos);
+      setConsentForms(consentFormsResponse.consent_forms);
+      setReminders(remindersResponse.reminders);
+      setLoadState("ready");
+    } catch (caught) {
+      setLoadState("error");
+      setMessage(getApiErrorMessage(caught));
+    }
+  }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+    apiGet<{ admin: AdminProfile }>("/auth/me")
+      .then((response) => {
+        if (!isMounted) return;
+        setAdmin(response.admin);
+        void loadAll();
+      })
+      .catch(() => {
+        if (isMounted) router.replace("/login");
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, [loadAll, router]);
+
+  async function logout() {
+    await apiPost("/auth/logout", {});
+    router.replace("/login");
+  }
+
+  function openSection(section: SectionKey) {
+    setActiveSection(section);
+    setIsNavOpen(false);
+  }
+
+  const activeTitle = useMemo(
+    () => sections.find((section) => section.key === activeSection)?.label ?? "Dashboard",
+    [activeSection],
+  );
+
+  if (!admin) {
+    return (
+      <main className="loading-screen">
+        <div className="loader-panel">
+          <RefreshCw className="spin" size={22} />
+          Checking session
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main className="admin-app">
+      <aside className={`sidebar ${isNavOpen ? "open" : ""}`}>
+        <div className="sidebar-header">
+          <div>
+            <p className="eyebrow">Natyarasa</p>
+            <h1>School Admin</h1>
+          </div>
+          <button
+            aria-label="Close navigation"
+            className="icon-button mobile-only"
+            onClick={() => setIsNavOpen(false)}
+            type="button"
+          >
+            <X size={18} />
+          </button>
+        </div>
+        <nav className="nav-list" aria-label="Admin sections">
+          {sections.map((section) => {
+            const Icon = section.icon;
+            return (
+              <button
+                className={activeSection === section.key ? "active" : ""}
+                key={section.key}
+                onClick={() => openSection(section.key)}
+                type="button"
+              >
+                <Icon size={18} />
+                <span>{section.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+        <div className="admin-identity">
+          <span>{admin.display_name}</span>
+          <button className="ghost-action" onClick={() => router.push("/")} type="button">
+            <Home size={16} />
+            Home page
+          </button>
+          <button className="ghost-action" onClick={logout} type="button">
+            <LogOut size={16} />
+            Sign out
+          </button>
+        </div>
+      </aside>
+
+      <section className="workspace">
+        <header className="topbar">
+          <button
+            aria-label="Open navigation"
+            className="icon-button mobile-only"
+            onClick={() => setIsNavOpen(true)}
+            type="button"
+          >
+            <Menu size={20} />
+          </button>
+          <div>
+            <p className="eyebrow">Director console</p>
+            <h2>{activeTitle}</h2>
+          </div>
+          <button className="secondary-action" onClick={loadAll} type="button">
+            <RefreshCw size={16} />
+            Refresh
+          </button>
+        </header>
+
+        {message ? <div className={`alert ${loadState === "error" ? "error" : ""}`}>{message}</div> : null}
+        {loadState === "loading" ? <SkeletonDashboard /> : null}
+        {loadState !== "loading" ? (
+          <AdminContent
+            activeSection={activeSection}
+            classes={classes}
+            consentForms={consentForms}
+            danceOptions={danceOptions}
+            enquiries={enquiries}
+            gradeVideos={gradeVideos}
+            onChange={loadAll}
+            paymentOptions={paymentOptions}
+            paymentPeriods={paymentPeriods}
+            paymentSummary={paymentSummary}
+            programs={programs}
+            schoolSummary={schoolSummary}
+            setActiveSection={openSection}
+            setMessage={setMessage}
+            studentPayments={studentPayments}
+            students={students}
+            teachers={teachers}
+            reminders={reminders}
+          />
+        ) : null}
+      </section>
+    </main>
+  );
+}
+
+function AdminContent(props: {
+  activeSection: SectionKey;
+  classes: ClassRecord[];
+  consentForms: ConsentForm[];
+  danceOptions: DanceOption[];
+  enquiries: ClassEnquiry[];
+  gradeVideos: GradeVideo[];
+  onChange: () => Promise<void>;
+  paymentOptions: PaymentOption[];
+  paymentPeriods: PaymentPeriod[];
+  paymentSummary: PaymentSummary;
+  programs: Program[];
+  schoolSummary: SchoolSummary;
+  setActiveSection: (section: SectionKey) => void;
+  setMessage: (message: string) => void;
+  studentPayments: StudentPayment[];
+  students: Student[];
+  teachers: Teacher[];
+  reminders: CommunicationReminder[];
+}) {
+  if (props.activeSection === "dashboard") {
+    return <Dashboard {...props} />;
+  }
+  if (props.activeSection === "students") return <StudentsScreen {...props} />;
+  if (props.activeSection === "teachers") return <TeachersScreen {...props} />;
+  if (props.activeSection === "enquiries") return <EnquiriesScreen {...props} />;
+  if (props.activeSection === "classes") return <ClassesScreen {...props} />;
+  if (props.activeSection === "programs") return <ProgramsScreen {...props} />;
+  if (props.activeSection === "dance-options") return <DanceOptionsScreen {...props} />;
+  if (props.activeSection === "payment-options") return <PaymentOptionsScreen {...props} />;
+  if (props.activeSection === "payment-periods") return <PaymentPeriodsScreen {...props} />;
+  if (props.activeSection === "student-payments") return <StudentPaymentsScreen {...props} />;
+  if (props.activeSection === "grade-videos") return <GradeVideosScreen {...props} />;
+  if (props.activeSection === "consent-forms") return <ConsentFormsScreen {...props} />;
+  return <RemindersScreen {...props} />;
+}
+
+function Dashboard(props: {
+  classes: ClassRecord[];
+  paymentSummary: PaymentSummary;
+  programs: Program[];
+  schoolSummary: SchoolSummary;
+  setActiveSection: (section: SectionKey) => void;
+  students: Student[];
+  teachers: Teacher[];
+}) {
+  return (
+    <div className="screen-stack">
+      <section className="metric-grid" aria-label="Dashboard summaries">
+        <MetricCard
+          action={() => props.setActiveSection("students")}
+          label="Active students"
+          tone="aqua"
+          value={props.schoolSummary.active_student_count}
+        />
+        <MetricCard
+          action={() => props.setActiveSection("classes")}
+          label="Active classes"
+          tone="coral"
+          value={props.schoolSummary.active_class_count}
+        />
+        <MetricCard
+          action={() => props.setActiveSection("programs")}
+          label="Active programs"
+          tone="gold"
+          value={props.schoolSummary.active_program_count}
+        />
+        <MetricCard
+          action={() => props.setActiveSection("student-payments")}
+          label="Payment records"
+          tone="violet"
+          value={props.paymentSummary.total_count}
+        />
+      </section>
+      <section className="insight-grid">
+        <div className="panel">
+          <PanelTitle title="Payment status" />
+          <div className="status-strip">
+            <StatusPill label="Paid" value={props.paymentSummary.paid_count} />
+            <StatusPill label="Pending" value={props.paymentSummary.pending_count} />
+            <StatusPill label="Overdue" value={props.paymentSummary.overdue_count} />
+          </div>
+        </div>
+        <div className="panel">
+          <PanelTitle title="Recent records" />
+          <div className="compact-list">
+            <span>{props.students.length} student records</span>
+            <span>{props.teachers.length} teacher records</span>
+            <span>{props.classes.length} class records</span>
+            <span>{props.programs.length} program records</span>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function StudentsScreen(props: CommonScreenProps) {
+  const fields = [
+    { name: "first_name", label: "First name", required: true },
+    { name: "last_name", label: "Last name" },
+    { name: "contact_email", label: "Email", type: "email" },
+    { name: "contact_phone", label: "Phone" },
+    { name: "guardian_name", label: "Guardian" },
+  ];
+  return (
+    <CrudScreen
+      archivePath={(id) => `/admin/school/students/${id}/archive`}
+      columns={[
+        ["Name", (row: Student) => displayStudent(row)],
+        ["Contact", (row: Student) => row.contact_email ?? row.contact_phone ?? "None"],
+        ["Status", (row: Student) => row.status],
+      ]}
+      createPath="/admin/school/students"
+      fields={fields}
+      records={props.students}
+      title="Students"
+      updatePath={(id) => `/admin/school/students/${id}`}
+      {...props}
+    />
+  );
+}
+
+function TeachersScreen(props: CommonScreenProps) {
+  return (
+    <CrudScreen
+      archivePath={(id) => `/admin/school/teachers/${id}/archive`}
+      columns={[
+        ["Name", (row: Teacher) => displayTeacher(row)],
+        ["Contact", (row: Teacher) => row.email ?? row.phone ?? "None"],
+        ["Specialities", (row: Teacher) => row.specialities ?? "Unspecified"],
+        ["Status", (row: Teacher) => row.status],
+      ]}
+      createPath="/admin/school/teachers"
+      fields={[
+        { name: "first_name", label: "First name", required: true },
+        { name: "last_name", label: "Last name" },
+        { name: "display_name", label: "Display name" },
+        { name: "email", label: "Email", type: "email" },
+        { name: "phone", label: "Phone" },
+        { name: "specialities", label: "Specialities" },
+        { name: "bio", label: "Bio" },
+      ]}
+      records={props.teachers}
+      title="Teachers"
+      updatePath={(id) => `/admin/school/teachers/${id}`}
+      {...props}
+    />
+  );
+}
+
+function EnquiriesScreen(props: CommonScreenProps) {
+  return (
+    <CrudScreen
+      columns={[
+        ["Student", (row: ClassEnquiry) => row.student_name],
+        ["Contact", (row: ClassEnquiry) => row.contact_email ?? row.contact_phone ?? "None"],
+        ["Class", (row: ClassEnquiry) => row.interested_class ?? "Unspecified"],
+        ["Status", (row: ClassEnquiry) => row.status],
+      ]}
+      createPath="/public/school/enquiries"
+      fields={[
+        { name: "student_name", label: "Student name", required: true },
+        { name: "guardian_name", label: "Guardian" },
+        { name: "contact_email", label: "Email", type: "email" },
+        { name: "contact_phone", label: "Phone" },
+        { name: "interested_class", label: "Interested class" },
+        { name: "student_age", label: "Student age" },
+        { name: "message", label: "Message" },
+        {
+          name: "status",
+          label: "Status",
+          required: true,
+          options: [
+            ["new", "New"],
+            ["contacted", "Contacted"],
+            ["joined", "Joined"],
+            ["closed", "Closed"],
+          ],
+        },
+      ]}
+      records={props.enquiries}
+      title="Enquiries"
+      updatePath={(id) => `/admin/school/enquiries/${id}`}
+      {...props}
+    />
+  );
+}
+
+function ClassesScreen(props: CommonScreenProps) {
+  const fields = [
+    { name: "name", label: "Class name", required: true },
+    { name: "schedule_label", label: "Schedule", required: true },
+    { name: "capacity", label: "Capacity", type: "number" },
+    {
+      name: "program_id",
+      label: "Program",
+      options: props.programs
+        .filter(isActive)
+        .map((program) => option(program.id, program.title)),
+    },
+    {
+      name: "dance_option_id",
+      label: "Dance option",
+      options: props.danceOptions
+        .filter(isActive)
+        .map((danceOption) => option(danceOption.id, danceOption.name)),
+    },
+  ];
+  return (
+    <CrudScreen
+      archivePath={(id) => `/admin/school/classes/${id}/archive`}
+      columns={[
+        ["Class", (row: ClassRecord) => row.name],
+        ["Schedule", (row: ClassRecord) => row.schedule_label],
+        ["Status", (row: ClassRecord) => row.status],
+      ]}
+      createPath="/admin/school/classes"
+      fields={fields}
+      records={props.classes}
+      title="Classes"
+      updatePath={(id) => `/admin/school/classes/${id}`}
+      {...props}
+    />
+  );
+}
+
+function ProgramsScreen(props: CommonScreenProps) {
+  return (
+    <CrudScreen
+      archivePath={(id) => `/admin/school/programs/${id}/archive`}
+      columns={[
+        ["Program", (row: Program) => row.title],
+        ["Level", (row: Program) => row.level ?? "Unspecified"],
+        ["Status", (row: Program) => row.status],
+      ]}
+      createPath="/admin/school/programs"
+      fields={[
+        { name: "title", label: "Title", required: true },
+        { name: "level", label: "Level" },
+        { name: "age_group", label: "Age group" },
+        { name: "description", label: "Description" },
+      ]}
+      records={props.programs}
+      title="Programs"
+      updatePath={(id) => `/admin/school/programs/${id}`}
+      {...props}
+    />
+  );
+}
+
+function DanceOptionsScreen(props: CommonScreenProps) {
+  return (
+    <CrudScreen
+      archivePath={(id) => `/admin/school/dance-options/${id}/archive`}
+      columns={[
+        ["Dance option", (row: DanceOption) => row.name],
+        ["Description", (row: DanceOption) => row.description ?? "None"],
+        ["Status", (row: DanceOption) => row.status],
+      ]}
+      createPath="/admin/school/dance-options"
+      fields={[
+        { name: "name", label: "Name", required: true },
+        { name: "description", label: "Description" },
+      ]}
+      records={props.danceOptions}
+      title="Dance options"
+      updatePath={(id) => `/admin/school/dance-options/${id}`}
+      {...props}
+    />
+  );
+}
+
+function PaymentOptionsScreen(props: CommonScreenProps) {
+  return (
+    <CrudScreen
+      archivePath={(id) => `/admin/payments/options/${id}/archive`}
+      columns={[
+        ["Option", (row: PaymentOption) => row.name],
+        ["Description", (row: PaymentOption) => row.description ?? "None"],
+        ["Status", (row: PaymentOption) => row.status],
+      ]}
+      createPath="/admin/payments/options"
+      fields={[
+        { name: "name", label: "Name", required: true },
+        { name: "description", label: "Description" },
+      ]}
+      records={props.paymentOptions}
+      title="Payment options"
+      updatePath={(id) => `/admin/payments/options/${id}`}
+      {...props}
+    />
+  );
+}
+
+function PaymentPeriodsScreen(props: CommonScreenProps) {
+  return (
+    <CrudScreen
+      archivePath={(id) => `/admin/payments/periods/${id}/archive`}
+      columns={[
+        ["Period", (row: PaymentPeriod) => row.label],
+        ["Type", (row: PaymentPeriod) => row.period_type],
+        ["Status", (row: PaymentPeriod) => row.status],
+      ]}
+      createPath="/admin/payments/periods"
+      fields={[
+        { name: "label", label: "Label", required: true },
+        {
+          name: "period_type",
+          label: "Type",
+          required: true,
+          options: [
+            ["month", "Month"],
+            ["term", "Term"],
+            ["custom", "Custom"],
+          ],
+        },
+        { name: "start_date", label: "Start date", type: "date" },
+        { name: "end_date", label: "End date", type: "date" },
+      ]}
+      records={props.paymentPeriods}
+      title="Payment periods"
+      updatePath={(id) => `/admin/payments/periods/${id}`}
+      {...props}
+    />
+  );
+}
+
+function StudentPaymentsScreen(props: CommonScreenProps) {
+  return (
+    <CrudScreen
+      columns={[
+        [
+          "Student",
+          (row: StudentPayment) =>
+            displayStudent(props.students.find((student) => student.id === row.student_id)),
+        ],
+        [
+          "Period",
+          (row: StudentPayment) =>
+            props.paymentPeriods.find((period) => period.id === row.payment_period_id)
+              ?.label ?? "Unknown",
+        ],
+        ["Status", (row: StudentPayment) => row.status],
+      ]}
+      createPath="/admin/payments/student-payments"
+      fields={[
+        {
+          name: "student_id",
+          label: "Student",
+          required: true,
+          options: props.students
+            .filter(isActive)
+            .map((student) => option(student.id, displayStudent(student))),
+        },
+        {
+          name: "payment_period_id",
+          label: "Period",
+          required: true,
+          options: props.paymentPeriods
+            .filter(isActive)
+            .map((period) => option(period.id, period.label)),
+        },
+        {
+          name: "payment_option_id",
+          label: "Payment option",
+          options: props.paymentOptions
+            .filter(isActive)
+            .map((paymentOption) => option(paymentOption.id, paymentOption.name)),
+        },
+        {
+          name: "status",
+          label: "Status",
+          required: true,
+          options: [
+            ["paid", "Paid"],
+            ["pending", "Pending"],
+            ["overdue", "Overdue"],
+          ],
+        },
+        { name: "amount_due", label: "Amount due", type: "number" },
+        { name: "amount_paid", label: "Amount paid", type: "number" },
+        { name: "due_date", label: "Due date", type: "date" },
+        { name: "paid_on", label: "Paid on", type: "date" },
+        { name: "notes", label: "Notes" },
+      ]}
+      records={props.studentPayments}
+      title="Student payments"
+      updatePath={(id) => `/admin/payments/student-payments/${id}`}
+      {...props}
+    />
+  );
+}
+
+function GradeVideosScreen(props: CommonScreenProps) {
+  return (
+    <CrudScreen
+      archivePath={(id) => `/admin/school/grade-videos/${id}/archive`}
+      columns={[
+        ["Title", (row: GradeVideo) => row.title],
+        ["Grade", (row: GradeVideo) => row.grade],
+        ["URL", (row: GradeVideo) => row.video_url],
+        ["Status", (row: GradeVideo) => row.status],
+      ]}
+      createPath="/admin/school/grade-videos"
+      fields={[
+        { name: "title", label: "Title", required: true },
+        { name: "grade", label: "Grade", required: true },
+        { name: "video_url", label: "Video URL", required: true, type: "url" },
+        { name: "description", label: "Description" },
+      ]}
+      records={props.gradeVideos}
+      title="Grade videos"
+      updatePath={(id) => `/admin/school/grade-videos/${id}`}
+      {...props}
+    />
+  );
+}
+
+function ConsentFormsScreen(props: CommonScreenProps) {
+  return (
+    <ReadOnlyScreen
+      columns={[
+        [
+          "Student",
+          (row: ConsentForm) =>
+            displayStudent(props.students.find((student) => student.id === row.student_id)),
+        ],
+        ["Delivery", (row: ConsentForm) => row.delivery_methods],
+        ["Recipient", (row: ConsentForm) => row.recipient_email ?? row.recipient_phone ?? "None"],
+        ["Status", (row: ConsentForm) => row.status],
+      ]}
+      records={props.consentForms}
+      title="Consent forms"
+    />
+  );
+}
+
+function RemindersScreen(props: CommonScreenProps) {
+  return (
+    <ReadOnlyScreen
+      columns={[
+        ["Channel", (row: CommunicationReminder) => row.channel],
+        ["Recipient", (row: CommunicationReminder) => row.recipient],
+        ["Subject", (row: CommunicationReminder) => row.subject],
+        ["Status", (row: CommunicationReminder) => row.status],
+      ]}
+      records={props.reminders}
+      title="Reminder outbox"
+    />
+  );
+}
+
+type CommonScreenProps = {
+  classes: ClassRecord[];
+  consentForms: ConsentForm[];
+  danceOptions: DanceOption[];
+  enquiries: ClassEnquiry[];
+  gradeVideos: GradeVideo[];
+  onChange: () => Promise<void>;
+  paymentOptions: PaymentOption[];
+  paymentPeriods: PaymentPeriod[];
+  programs: Program[];
+  setMessage: (message: string) => void;
+  studentPayments: StudentPayment[];
+  students: Student[];
+  teachers: Teacher[];
+  reminders: CommunicationReminder[];
+};
+
+type FieldConfig = {
+  label: string;
+  name: string;
+  options?: Array<[string, string]>;
+  required?: boolean;
+  type?: string;
+};
+
+function CrudScreen<T extends { id: string; status?: string }>(
+  props: CommonScreenProps & {
+    archivePath?: (id: string) => string;
+    columns: [string, (record: T) => string][];
+    createPath: string;
+    fields: FieldConfig[];
+    records: T[];
+    title: string;
+    updatePath?: (id: string) => string;
+  },
+) {
+  const [form, setForm] = useState<Record<string, string>>({});
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+
+  async function submit() {
+    setIsSaving(true);
+    props.setMessage("");
+    try {
+      const payload = Object.fromEntries(
+        Object.entries(form).filter(([, value]) => value !== ""),
+      );
+      if (editingId && props.updatePath) {
+        await apiPatch(props.updatePath(editingId), payload);
+      } else {
+        await apiPost(props.createPath, payload);
+      }
+      setForm({});
+      setEditingId(null);
+      await props.onChange();
+      props.setMessage(`${props.title} updated.`);
+    } catch (caught) {
+      props.setMessage(getApiErrorMessage(caught));
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function archive(id: string) {
+    if (!props.archivePath) return;
+    props.setMessage("");
+    try {
+      await apiPost(props.archivePath(id), {});
+      await props.onChange();
+      props.setMessage(`${props.title} archived.`);
+    } catch (caught) {
+      props.setMessage(getApiErrorMessage(caught));
+    }
+  }
+
+  function edit(record: T) {
+    const nextForm = Object.fromEntries(
+      props.fields.map((field) => [
+        field.name,
+        String((record as Record<string, unknown>)[field.name] ?? ""),
+      ]),
+    );
+    setEditingId(record.id);
+    setForm(nextForm);
+  }
+
+  return (
+    <section className="management-layout">
+      <div className="panel">
+        <PanelTitle title={props.title} />
+        <ResponsiveTable
+          archive={props.archivePath ? archive : undefined}
+          columns={props.columns}
+          edit={props.updatePath ? edit : undefined}
+          records={props.records}
+        />
+      </div>
+      <div className="panel form-panel">
+        <PanelTitle
+          title={`${editingId ? "Edit" : "Create"} ${props.title.toLowerCase()}`}
+        />
+        <div className="form-grid">
+          {props.fields.map((field) => (
+            <label key={field.name}>
+              <span>{field.label}</span>
+              {field.options ? (
+                <select
+                  onChange={(event) =>
+                    setForm((current) => ({ ...current, [field.name]: event.target.value }))
+                  }
+                  required={field.required}
+                  value={form[field.name] ?? ""}
+                >
+                  <option value="">Select</option>
+                  {field.options.map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  onChange={(event) =>
+                    setForm((current) => ({ ...current, [field.name]: event.target.value }))
+                  }
+                  required={field.required}
+                  type={field.type ?? "text"}
+                  value={form[field.name] ?? ""}
+                />
+              )}
+            </label>
+          ))}
+          <button
+            className="primary-action"
+            disabled={isSaving}
+            onClick={submit}
+            type="button"
+          >
+            {editingId ? <Save size={17} /> : <Plus size={17} />}
+            {isSaving ? "Saving" : editingId ? "Save changes" : "Create"}
+          </button>
+          {editingId ? (
+            <button
+              className="secondary-action"
+              onClick={() => {
+                setEditingId(null);
+                setForm({});
+              }}
+              type="button"
+            >
+              <X size={17} />
+              Cancel edit
+            </button>
+          ) : null}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function ReadOnlyScreen<T extends { id: string }>(props: {
+  columns: [string, (record: T) => string][];
+  records: T[];
+  title: string;
+}) {
+  return (
+    <section className="management-layout single-panel">
+      <div className="panel">
+        <PanelTitle title={props.title} />
+        <ResponsiveTable columns={props.columns} records={props.records} />
+      </div>
+    </section>
+  );
+}
+
+function ResponsiveTable<T extends { id: string; status?: string }>(props: {
+  archive?: (id: string) => Promise<void>;
+  columns: [string, (record: T) => string][];
+  edit?: (record: T) => void;
+  records: T[];
+}) {
+  if (props.records.length === 0) {
+    return <div className="empty-state">No records yet.</div>;
+  }
+  return (
+    <div className="table-shell">
+      <table>
+        <thead>
+          <tr>
+            {props.columns.map(([label]) => (
+              <th key={label}>{label}</th>
+            ))}
+            {props.archive || props.edit ? <th>Actions</th> : null}
+          </tr>
+        </thead>
+        <tbody>
+          {props.records.map((record) => (
+            <tr key={record.id}>
+              {props.columns.map(([label, render]) => (
+                <td data-label={label} key={label}>
+                  {render(record)}
+                </td>
+              ))}
+              {props.archive || props.edit ? (
+                <td data-label="Actions">
+                  {props.edit ? (
+                    <button
+                      className="icon-text-action"
+                      onClick={() => props.edit?.(record)}
+                      type="button"
+                    >
+                      <Save size={15} />
+                      Edit
+                    </button>
+                  ) : null}
+                  {props.archive && record.status === "archived" ? (
+                    <span className="status-badge">Archived</span>
+                  ) : null}
+                  {props.archive && record.status !== "archived" ? (
+                    <button
+                      className="icon-text-action"
+                      onClick={() => void props.archive?.(record.id)}
+                      type="button"
+                    >
+                      <Archive size={15} />
+                      Archive
+                    </button>
+                  ) : null}
+                </td>
+              ) : null}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function MetricCard(props: {
+  action: () => void;
+  label: string;
+  tone: "aqua" | "coral" | "gold" | "violet";
+  value: number;
+}) {
+  return (
+    <button className={`metric-card ${props.tone}`} onClick={props.action} type="button">
+      <span>{props.label}</span>
+      <strong>{props.value}</strong>
+    </button>
+  );
+}
+
+function PanelTitle({ title }: { title: string }) {
+  return (
+    <div className="panel-title">
+      <h3>{title}</h3>
+      <Save size={16} aria-hidden="true" />
+    </div>
+  );
+}
+
+function StatusPill({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="status-pill">
+      <span>{label}</span>
+      <strong>{value}</strong>
+    </div>
+  );
+}
+
+function SkeletonDashboard() {
+  return (
+    <div className="screen-stack">
+      <section className="metric-grid">
+        {[0, 1, 2, 3].map((item) => (
+          <div className="metric-card loading" key={item} />
+        ))}
+      </section>
+    </div>
+  );
+}
+
+function displayStudent(student: Student | undefined) {
+  if (!student) return "Unknown";
+  return [student.preferred_name, student.first_name, student.last_name]
+    .filter(Boolean)
+    .join(" ");
+}
+
+function displayTeacher(teacher: Teacher | undefined) {
+  if (!teacher) return "Unknown";
+  return teacher.display_name || [teacher.first_name, teacher.last_name].filter(Boolean).join(" ");
+}
+
+function isActive(record: { status: string }) {
+  return record.status === "active";
+}
+
+function option(value: string, label: string): [string, string] {
+  return [value, label];
+}

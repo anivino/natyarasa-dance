@@ -1,0 +1,320 @@
+from collections.abc import Generator
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from backend.app.core.config import Settings, get_settings
+from backend.app.db.base import Base
+from backend.app.db.session import get_db_session
+from backend.app.domains.auth.models import AdminUser
+from backend.app.domains.auth.security import PasswordHasher
+from backend.app.main import create_app
+
+
+@pytest.fixture()
+def client() -> Generator[TestClient, None, None]:
+    engine = create_engine(
+        "sqlite+pysqlite:///:memory:",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    session_factory = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+
+    session = session_factory()
+    session.add(
+        AdminUser(
+            email="admin@example.com",
+            password_hash=PasswordHasher().hash("secret"),
+            display_name="Natyarasa Admin",
+            is_active=True,
+        )
+    )
+    session.commit()
+    session.close()
+
+    def override_db_session() -> Generator[Session, None, None]:
+        db_session = session_factory()
+        try:
+            yield db_session
+        finally:
+            db_session.close()
+
+    def override_settings() -> Settings:
+        return Settings(
+            database_url="sqlite+pysqlite:///:memory:",
+            auth_cookie_secure=False,
+            auth_session_ttl_seconds=3600,
+        )
+
+    app = create_app()
+    app.dependency_overrides[get_db_session] = override_db_session
+    app.dependency_overrides[get_settings] = override_settings
+
+    with TestClient(app) as test_client:
+        yield test_client
+
+    app.dependency_overrides.clear()
+
+
+def login(client: TestClient) -> None:
+    response = client.post(
+        "/api/auth/login",
+        json={"email": "admin@example.com", "password": "secret"},
+    )
+    assert response.status_code == 200
+
+
+def create_program(client: TestClient, title: str = "Bharatanatyam Foundations") -> str:
+    response = client.post(
+        "/api/admin/school/programs",
+        json={"title": title, "level": "Beginner", "age_group": "Children"},
+    )
+    assert response.status_code == 200
+    return response.json()["id"]
+
+
+def create_dance_option(client: TestClient, name: str = "Bharatanatyam") -> str:
+    response = client.post(
+        "/api/admin/school/dance-options",
+        json={"name": name, "description": "Classical dance option"},
+    )
+    assert response.status_code == 200
+    return response.json()["id"]
+
+
+def create_class(
+    client: TestClient,
+    program_id: str | None = None,
+    dance_option_id: str | None = None,
+) -> str:
+    response = client.post(
+        "/api/admin/school/classes",
+        json={
+            "name": "Saturday Juniors",
+            "schedule_label": "Saturdays 10:00",
+            "capacity": 20,
+            "program_id": program_id,
+            "dance_option_id": dance_option_id,
+        },
+    )
+    assert response.status_code == 200
+    return response.json()["id"]
+
+
+def test_school_operations_routes_require_authentication(client: TestClient) -> None:
+    response = client.get("/api/admin/school/summary")
+
+    assert response.status_code == 401
+    assert response.json()["detail"]["error"]["code"] == "AUTH_REQUIRED"
+
+
+def test_public_class_enquiry_creates_follow_up_reminders(
+    client: TestClient,
+) -> None:
+    response = client.post(
+        "/api/public/school/enquiries",
+        json={
+            "student_name": "Isha Kumar",
+            "guardian_name": "Anita Kumar",
+            "contact_email": "isha@example.com",
+            "contact_phone": "555-0111",
+            "interested_class": "Bharatanatyam foundations",
+        },
+    )
+    login(client)
+    enquiries_response = client.get("/api/admin/school/enquiries")
+    reminders_response = client.get("/api/admin/school/reminders")
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "new"
+    assert len(enquiries_response.json()["enquiries"]) == 1
+    assert len(reminders_response.json()["reminders"]) == 2
+
+
+def test_programs_can_be_created_updated_listed_and_archived(
+    client: TestClient,
+) -> None:
+    login(client)
+    program_id = create_program(client)
+
+    update_response = client.patch(
+        f"/api/admin/school/programs/{program_id}",
+        json={"title": "Bharatanatyam Level 1"},
+    )
+    active_response = client.get("/api/admin/school/programs")
+    archive_response = client.post(f"/api/admin/school/programs/{program_id}/archive")
+    active_after_archive_response = client.get("/api/admin/school/programs")
+    all_response = client.get("/api/admin/school/programs?active_only=false")
+
+    assert update_response.status_code == 200
+    assert update_response.json()["title"] == "Bharatanatyam Level 1"
+    assert len(active_response.json()["programs"]) == 1
+    assert archive_response.status_code == 200
+    assert archive_response.json()["status"] == "archived"
+    assert active_after_archive_response.json()["programs"] == []
+    assert len(all_response.json()["programs"]) == 1
+
+
+def test_dance_option_duplicate_names_are_rejected(client: TestClient) -> None:
+    login(client)
+    create_dance_option(client, name="Kuchipudi")
+
+    response = client.post(
+        "/api/admin/school/dance-options",
+        json={"name": " kuchipudi "},
+    )
+
+    assert response.status_code == 409
+    assert response.json()["detail"]["error"]["code"] == "SCHOOL_DUPLICATE_DANCE_OPTION"
+
+
+def test_students_classes_assignments_and_summary_counts(client: TestClient) -> None:
+    login(client)
+    program_id = create_program(client)
+    dance_option_id = create_dance_option(client)
+    class_id = create_class(
+        client,
+        program_id=program_id,
+        dance_option_id=dance_option_id,
+    )
+
+    student_response = client.post(
+        "/api/admin/school/students",
+        json={
+            "first_name": "Anaya",
+            "last_name": "Rao",
+            "contact_email": "anaya@example.com",
+            "assignments": [{"class_id": class_id, "program_id": program_id}],
+        },
+    )
+    student_id = student_response.json()["id"]
+    summary_response = client.get("/api/admin/school/summary")
+    archive_response = client.post(f"/api/admin/school/classes/{class_id}/archive")
+    assign_archived_response = client.post(
+        f"/api/admin/school/students/{student_id}/assignments",
+        json={"class_id": class_id},
+    )
+    consent_forms_response = client.get("/api/admin/school/consent-forms")
+    reminders_response = client.get("/api/admin/school/reminders")
+
+    assert student_response.status_code == 200
+    assert student_response.json()["assignments"][0]["class_id"] == class_id
+    assert summary_response.status_code == 200
+    assert summary_response.json() == {
+        "active_student_count": 1,
+        "active_class_count": 1,
+        "active_program_count": 1,
+    }
+    assert archive_response.status_code == 200
+    assert assign_archived_response.status_code == 409
+    assert (
+        assign_archived_response.json()["detail"]["error"]["code"]
+        == "SCHOOL_ARCHIVED_REFERENCE"
+    )
+    assert consent_forms_response.status_code == 200
+    assert len(consent_forms_response.json()["consent_forms"]) == 1
+    assert reminders_response.status_code == 200
+    assert len(reminders_response.json()["reminders"]) == 1
+
+
+def test_teachers_can_be_created_updated_listed_and_archived(
+    client: TestClient,
+) -> None:
+    login(client)
+
+    create_response = client.post(
+        "/api/admin/school/teachers",
+        json={
+            "first_name": "Priya",
+            "last_name": "Menon",
+            "email": "priya@example.com",
+            "specialities": "Bharatanatyam, abhinaya",
+        },
+    )
+    teacher_id = create_response.json()["id"]
+    update_response = client.patch(
+        f"/api/admin/school/teachers/{teacher_id}",
+        json={"display_name": "Guru Priya", "phone": "555-0199"},
+    )
+    active_response = client.get("/api/admin/school/teachers")
+    archive_response = client.post(f"/api/admin/school/teachers/{teacher_id}/archive")
+    active_after_archive_response = client.get("/api/admin/school/teachers")
+    all_response = client.get("/api/admin/school/teachers?active_only=false")
+
+    assert create_response.status_code == 200
+    assert create_response.json()["email"] == "priya@example.com"
+    assert update_response.status_code == 200
+    assert update_response.json()["display_name"] == "Guru Priya"
+    assert update_response.json()["phone"] == "555-0199"
+    assert len(active_response.json()["teachers"]) == 1
+    assert archive_response.status_code == 200
+    assert archive_response.json()["status"] == "archived"
+    assert active_after_archive_response.json()["teachers"] == []
+    assert len(all_response.json()["teachers"]) == 1
+
+
+def test_grade_videos_can_be_managed(client: TestClient) -> None:
+    login(client)
+
+    create_response = client.post(
+        "/api/admin/school/grade-videos",
+        json={
+            "title": "Grade 1 adavu practice",
+            "grade": "Grade 1",
+            "video_url": "https://example.com/video",
+            "description": "Practice sequence",
+        },
+    )
+    grade_video_id = create_response.json()["id"]
+    update_response = client.patch(
+        f"/api/admin/school/grade-videos/{grade_video_id}",
+        json={"title": "Grade 1 practice"},
+    )
+    list_response = client.get("/api/admin/school/grade-videos")
+    archive_response = client.post(
+        f"/api/admin/school/grade-videos/{grade_video_id}/archive"
+    )
+
+    assert create_response.status_code == 200
+    assert update_response.status_code == 200
+    assert update_response.json()["title"] == "Grade 1 practice"
+    assert len(list_response.json()["grade_videos"]) == 1
+    assert archive_response.status_code == 200
+    assert archive_response.json()["status"] == "archived"
+
+
+def test_registration_creates_student_assignment_and_registration_record(
+    client: TestClient,
+) -> None:
+    login(client)
+    program_id = create_program(client)
+    class_id = create_class(client, program_id=program_id)
+
+    response = client.post(
+        "/api/admin/school/registrations",
+        json={
+            "student": {
+                "first_name": "Meera",
+                "last_name": "Iyer",
+                "guardian_name": "Priya Iyer",
+                "contact_phone": "555-0100",
+            },
+            "requested_program_id": program_id,
+            "requested_class_id": class_id,
+            "notes": "Offline enquiry",
+        },
+    )
+    student_id = response.json()["student"]["id"]
+    registrations_response = client.get(
+        f"/api/admin/school/students/{student_id}/registrations"
+    )
+
+    assert response.status_code == 200
+    assert response.json()["student"]["assignments"][0]["class_id"] == class_id
+    assert response.json()["registration_record"]["student_id"] == student_id
+    assert registrations_response.status_code == 200
+    assert len(registrations_response.json()["registration_records"]) == 1

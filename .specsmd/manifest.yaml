@@ -1,0 +1,9 @@
+flow: aidlc
+version: 0.1.65
+installed_at: '2026-04-26T11:04:58.517Z'
+tools:
+  - claude
+  - copilot
+  - gemini
+  - codex
+  - opencode

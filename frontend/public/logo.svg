@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">Natyarasa School Of Arts logo</title>
+  <desc id="desc">A temple arch inspired Natyarasa emblem with gold dance lines and maroon academy lettering.</desc>
+  <defs>
+    <linearGradient id="field" x1="82" x2="430" y1="58" y2="454" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff1cf"/>
+      <stop offset="0.28" stop-color="#f5a400"/>
+      <stop offset="0.64" stop-color="#9b1430"/>
+      <stop offset="1" stop-color="#2a0509"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="112" x2="390" y1="118" y2="394" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff6df"/>
+      <stop offset="0.42" stop-color="#f5a400"/>
+      <stop offset="1" stop-color="#d7a93a"/>
+    </linearGradient>
+  </defs>
+  <path d="M256 30c108 0 196 88 196 196 0 151-196 256-196 256S60 377 60 226C60 118 148 30 256 30Z" fill="#2a0509"/>
+  <path d="M256 54c94 0 170 76 170 170 0 128-170 221-170 221S86 352 86 224C86 130 162 54 256 54Z" fill="url(#field)"/>
+  <path d="M126 330c18-105 63-166 130-166s112 61 130 166" fill="none" stroke="#fff1cf" stroke-linecap="round" stroke-width="15" opacity=".9"/>
+  <path d="M154 330c14-76 49-121 102-121s88 45 102 121" fill="none" stroke="#430711" stroke-linecap="round" stroke-width="10" opacity=".72"/>
+  <path d="M184 330c9-48 33-76 72-76s63 28 72 76" fill="none" stroke="#fff1cf" stroke-linecap="round" stroke-width="7" opacity=".72"/>
+  <path d="M206 224c38-36 63-37 100-4" fill="none" stroke="url(#gold)" stroke-linecap="round" stroke-width="13"/>
+  <path d="M176 276c48-6 86-22 119-52" fill="none" stroke="#430711" stroke-linecap="round" stroke-width="13"/>
+  <path d="M335 276c-41-7-72-25-99-52" fill="none" stroke="#430711" stroke-linecap="round" stroke-width="13"/>
+  <circle cx="256" cy="145" r="19" fill="#430711"/>
+  <circle cx="256" cy="145" r="8" fill="#f5a400"/>
+  <path d="M176 370h160" stroke="#fff1cf" stroke-linecap="round" stroke-width="10"/>
+  <text x="256" y="414" fill="#fff1cf" font-family="Georgia, Times New Roman, serif" font-size="54" font-weight="700" text-anchor="middle">NSA</text>
+</svg>

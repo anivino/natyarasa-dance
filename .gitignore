@@ -1,0 +1,33 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+natyarasa-dev.db
+*.db
+*.sqlite
+*.sqlite3
+node_modules/
+*.egg-info/
+
+# Local secrets and machine-specific environment files
+.env
+.env.*
+frontend/.env
+frontend/.env.*
+backend/.env
+backend/.env.*
+!.env.example
+!.env.*.example
+!frontend/.env*.example
+!backend/.env*.example
+
+# Build and runtime output
+.next/
+frontend/.next/
+dist/
+build/
+coverage/
+.DS_Store
+deploy/caddy/data/
+deploy/caddy/config/

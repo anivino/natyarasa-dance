@@ -1,0 +1,22 @@
+backend:
+  image:
+    repository: natyarasa-backend
+    tag: local
+    pullPolicy: IfNotPresent
+
+frontend:
+  image:
+    repository: natyarasa-frontend
+    tag: local
+    pullPolicy: IfNotPresent
+  apiBaseUrl: http://natyarasa-backend:8000
+
+postgresql:
+  enabled: true
+  password: natyarasa_dev_password
+  persistence:
+    enabled: true
+    size: 10Gi
+
+ingress:
+  enabled: false

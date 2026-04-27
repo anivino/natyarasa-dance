@@ -1,0 +1,18 @@
+Natyarasa has been installed with Helm release {{ .Release.Name }} in namespace {{ .Release.Namespace }}.
+
+Frontend service:
+  {{ include "natyarasa.frontendName" . }}:{{ .Values.frontend.service.port }}
+
+Backend service:
+  {{ include "natyarasa.backendName" . }}:{{ .Values.backend.service.port }}
+
+{{- if not .Values.ingress.enabled }}
+Port-forward the frontend:
+  kubectl -n {{ .Release.Namespace }} port-forward service/{{ include "natyarasa.frontendName" . }} 3000:{{ .Values.frontend.service.port }}
+
+Open:
+  http://localhost:3000
+{{- else }}
+Open:
+  http://{{ .Values.ingress.host }}
+{{- end }}

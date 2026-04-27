@@ -1,0 +1,27 @@
+backend:
+  image:
+    repository: ghcr.io/your-org/natyarasa-backend
+    tag: latest
+    pullPolicy: IfNotPresent
+  auth:
+    cookieSecure: "true"
+
+frontend:
+  image:
+    repository: ghcr.io/your-org/natyarasa-frontend
+    tag: latest
+    pullPolicy: IfNotPresent
+  apiBaseUrl: http://natyarasa-backend:8000
+
+postgresql:
+  enabled: false
+
+database:
+  externalUrl: ""
+
+ingress:
+  enabled: true
+  className: nginx
+  host: natyarasa.example.com
+  annotations: {}
+  tls: []

@@ -1,0 +1,57 @@
+import { NextRequest } from "next/server";
+
+const backendBaseUrl =
+  process.env.NATYARASA_FRONTEND_API_BASE_URL ?? "http://127.0.0.1:8000";
+
+type RouteContext = {
+  params: {
+    path: string[];
+  };
+};
+
+export async function GET(request: NextRequest, context: RouteContext) {
+  return proxyRequest(request, context);
+}
+
+export async function POST(request: NextRequest, context: RouteContext) {
+  return proxyRequest(request, context);
+}
+
+export async function PATCH(request: NextRequest, context: RouteContext) {
+  return proxyRequest(request, context);
+}
+
+async function proxyRequest(request: NextRequest, context: RouteContext) {
+  const targetUrl = buildTargetUrl(request, context.params.path);
+  const headers = buildForwardHeaders(request);
+  const body = request.method === "GET" ? undefined : await request.text();
+
+  const response = await fetch(targetUrl, {
+    body,
+    cache: "no-store",
+    headers,
+    method: request.method,
+    redirect: "manual",
+  });
+
+  return new Response(response.body, {
+    headers: response.headers,
+    status: response.status,
+    statusText: response.statusText,
+  });
+}
+
+function buildTargetUrl(request: NextRequest, path: string[]) {
+  const targetUrl = new URL(`/api/${path.join("/")}`, backendBaseUrl);
+  request.nextUrl.searchParams.forEach((value, key) => {
+    targetUrl.searchParams.append(key, value);
+  });
+  return targetUrl;
+}
+
+function buildForwardHeaders(request: NextRequest) {
+  const headers = new Headers(request.headers);
+  headers.delete("host");
+  headers.delete("connection");
+  return headers;
+}

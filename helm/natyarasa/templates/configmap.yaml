@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "natyarasa.configName" . }}
+  labels:
+    {{- include "natyarasa.labels" . | nindent 4 }}
+data:
+  NATYARASA_AUTH_COOKIE_NAME: {{ .Values.backend.auth.cookieName | quote }}
+  NATYARASA_AUTH_COOKIE_SECURE: {{ .Values.backend.auth.cookieSecure | quote }}
+  NATYARASA_AUTH_SESSION_TTL_SECONDS: {{ .Values.backend.auth.sessionTtlSeconds | quote }}
+  NATYARASA_FRONTEND_API_BASE_URL: {{ .Values.frontend.apiBaseUrl | quote }}
