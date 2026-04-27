@@ -242,7 +242,7 @@ export const siteContent = {
     },
   ],
   contact: {
-    email: "enquiries.natyarasa@outlook.com",
+    email: "info@natyarasa.co.uk",
     location: "United Kingdom",
     phone: "+44-(0)7879910869",
     phoneHref: "+447879910869",

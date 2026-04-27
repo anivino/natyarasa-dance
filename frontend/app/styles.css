@@ -1707,6 +1707,207 @@ html {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
+.nsa-gallery-showcase {
+  display: grid;
+  gap: 24px;
+  overflow: hidden;
+}
+
+.nsa-gallery-lane {
+  display: grid;
+  gap: 14px;
+}
+
+.nsa-gallery-lane > div:first-child {
+  align-items: flex-end;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.nsa-gallery-lane > div:first-child span {
+  color: var(--nsa-saffron);
+  font-size: 0.78rem;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.nsa-gallery-lane > div:first-child strong {
+  color: var(--nsa-text);
+}
+
+.nsa-gallery-marquee {
+  margin-inline: calc(var(--nsa-page-pad) * -1);
+  overflow: hidden;
+  padding: 14px var(--nsa-page-pad) 26px;
+  position: relative;
+}
+
+.nsa-gallery-marquee::before,
+.nsa-gallery-marquee::after {
+  content: "";
+  inset-block: 0;
+  pointer-events: none;
+  position: absolute;
+  width: min(18vw, 170px);
+  z-index: 2;
+}
+
+.nsa-gallery-marquee::before {
+  background: linear-gradient(90deg, var(--nsa-bg), rgba(29, 5, 8, 0));
+  left: 0;
+}
+
+.nsa-gallery-marquee::after {
+  background: linear-gradient(270deg, var(--nsa-bg), rgba(29, 5, 8, 0));
+  right: 0;
+}
+
+.nsa-gallery-track {
+  display: flex;
+  gap: 20px;
+  width: max-content;
+  animation: nsa-gallery-drift 42s linear infinite;
+}
+
+.nsa-gallery-marquee.reverse .nsa-gallery-track {
+  animation-direction: reverse;
+  animation-duration: 54s;
+}
+
+.nsa-gallery-marquee:hover .nsa-gallery-track {
+  animation-play-state: paused;
+}
+
+.nsa-photo-stack-card,
+.nsa-video-stack-card {
+  background:
+    linear-gradient(145deg, rgba(255, 241, 207, 0.12), rgba(67, 7, 17, 0.78)),
+    rgba(67, 7, 17, 0.62);
+  border: 1px solid rgba(255, 220, 143, 0.25);
+  border-radius: 8px;
+  box-shadow: 0 26px 80px rgba(29, 5, 8, 0.42);
+  color: var(--nsa-text);
+  flex: 0 0 clamp(260px, 27vw, 360px);
+  min-height: 390px;
+  overflow: hidden;
+  position: relative;
+  text-decoration: none;
+  transform: perspective(1100px) rotateY(-5deg) rotateX(1deg);
+  transform-style: preserve-3d;
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 220ms ease;
+}
+
+.nsa-video-stack-card {
+  display: grid;
+  gap: 16px;
+  min-height: 360px;
+  padding: 18px;
+}
+
+.nsa-photo-stack-card:nth-child(4n + 2),
+.nsa-video-stack-card:nth-child(4n + 2) {
+  transform: perspective(1100px) rotateY(4deg) translateY(18px);
+}
+
+.nsa-photo-stack-card:nth-child(4n + 3),
+.nsa-video-stack-card:nth-child(4n + 3) {
+  transform: perspective(1100px) rotateY(-2deg) translateY(-8px);
+}
+
+.nsa-photo-stack-card::before,
+.nsa-video-stack-card::before {
+  border: 1px solid rgba(255, 220, 143, 0.16);
+  border-radius: 8px;
+  content: "";
+  inset: 10px -10px -10px 10px;
+  position: absolute;
+  transform: translateZ(-14px);
+  z-index: -1;
+}
+
+.nsa-photo-stack-card:hover,
+.nsa-video-stack-card:hover {
+  border-color: rgba(255, 220, 143, 0.54);
+  box-shadow: 0 34px 100px rgba(29, 5, 8, 0.58);
+  transform: perspective(1100px) rotateY(0deg) rotateX(0deg) translateY(-8px) scale(1.02);
+  z-index: 4;
+}
+
+.nsa-photo-stack-card img {
+  object-fit: cover;
+  transition: filter 260ms ease, transform 360ms ease;
+}
+
+.nsa-photo-stack-card:hover img {
+  filter: saturate(1.14) contrast(1.05);
+  transform: scale(1.07) translateZ(24px);
+}
+
+.nsa-photo-stack-card::after {
+  background:
+    radial-gradient(circle at 24% 18%, rgba(255, 220, 143, 0.22), transparent 24%),
+    linear-gradient(180deg, rgba(29, 5, 8, 0.04), rgba(29, 5, 8, 0.9));
+  content: "";
+  inset: 0;
+  position: absolute;
+}
+
+.nsa-card-glow {
+  background: linear-gradient(120deg, transparent 18%, rgba(255, 241, 207, 0.24), transparent 48%);
+  height: 160%;
+  left: -70%;
+  position: absolute;
+  top: -30%;
+  transform: rotate(18deg);
+  transition: left 420ms ease;
+  width: 42%;
+  z-index: 3;
+}
+
+.nsa-photo-stack-card:hover .nsa-card-glow,
+.nsa-video-stack-card:hover .nsa-card-glow {
+  left: 120%;
+}
+
+.nsa-photo-stack-card > div,
+.nsa-video-stack-card > div {
+  bottom: 0;
+  left: 0;
+  padding: 18px;
+  position: absolute;
+  right: 0;
+  z-index: 4;
+}
+
+.nsa-photo-stack-card > div {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+}
+
+.nsa-video-stack-card > div {
+  background: linear-gradient(180deg, rgba(67, 7, 17, 0), rgba(67, 7, 17, 0.9));
+  min-height: 122px;
+  padding-top: 52px;
+}
+
+.nsa-video-stack-card p {
+  color: var(--nsa-muted);
+  margin: 8px 0 0;
+}
+
+@keyframes nsa-gallery-drift {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(calc(-50% - 10px));
+  }
+}
+
 .nsa-media-card,
 .nsa-video-card {
   border-radius: 8px;

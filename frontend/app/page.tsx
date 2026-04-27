@@ -52,6 +52,8 @@ export default function HomePage() {
   const [enquiryStatus, setEnquiryStatus] = useState("");
   const [activePerformance, setActivePerformance] = useState(0);
 
+  const galleryPhotoLoop = [...siteContent.gallery, ...siteContent.gallery];
+  const galleryVideoLoop = [...siteContent.videos, ...siteContent.videos];
   const currentPerformance =
     siteContent.performancePhotos[activePerformance % siteContent.performancePhotos.length];
   const performanceStack = [0, 1, 2].map(
@@ -223,27 +225,63 @@ export default function HomePage() {
           <p className="nsa-eyebrow">Gallery</p>
           <h2>Anisha&apos;s performances and featured videos</h2>
         </div>
-        <div className="nsa-gallery-grid">
-          {siteContent.videos.map((video) => (
-            <a
-              className="nsa-video-card"
-              href={video.url}
-              key={video.title}
-              rel="noreferrer"
-              target="_blank"
-            >
-              <span
-                className="nsa-video-thumb"
-                style={{ backgroundImage: `url("${video.thumbnail}")` }}
-              >
-                <Play size={28} />
-              </span>
-              <div>
-                <strong>{video.title}</strong>
-                <p>{video.description}</p>
+        <div className="nsa-gallery-showcase" aria-label="Anisha gallery photos and videos">
+          <div className="nsa-gallery-lane">
+            <div>
+              <span>Photos</span>
+              <strong>Performance stills</strong>
+            </div>
+            <div className="nsa-gallery-marquee" aria-label="Photo gallery carousel">
+              <div className="nsa-gallery-track">
+                {galleryPhotoLoop.map((photo, index) => (
+                  <article className="nsa-photo-stack-card" key={`${photo.image}-${index}`}>
+                    <span className="nsa-card-glow" aria-hidden="true" />
+                    <Image
+                      alt={photo.alt}
+                      fill
+                      sizes="(max-width: 760px) 72vw, 320px"
+                      src={photo.image}
+                    />
+                    <div>
+                      <Sparkles size={15} />
+                      <strong>{photo.title}</strong>
+                    </div>
+                  </article>
+                ))}
               </div>
-            </a>
-          ))}
+            </div>
+          </div>
+          <div className="nsa-gallery-lane">
+            <div>
+              <span>Videos</span>
+              <strong>Featured recordings</strong>
+            </div>
+            <div className="nsa-gallery-marquee reverse" aria-label="Video gallery carousel">
+              <div className="nsa-gallery-track">
+                {galleryVideoLoop.map((video, index) => (
+                  <a
+                    className="nsa-video-stack-card"
+                    href={video.url}
+                    key={`${video.url}-${index}`}
+                    rel="noreferrer"
+                    target="_blank"
+                  >
+                    <span className="nsa-card-glow" aria-hidden="true" />
+                    <span
+                      className="nsa-video-thumb"
+                      style={{ backgroundImage: `url("${video.thumbnail}")` }}
+                    >
+                      <Play size={28} />
+                    </span>
+                    <div>
+                      <strong>{video.title}</strong>
+                      <p>{video.description}</p>
+                    </div>
+                  </a>
+                ))}
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
