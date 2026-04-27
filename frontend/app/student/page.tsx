@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
+  CalendarCheck,
   CreditCard,
   LogIn,
   LogOut,
@@ -13,6 +14,7 @@ import {
 } from "lucide-react";
 import {
   StudentPortalPayments,
+  StudentPortalAttendance,
   StudentPortalProfile,
   apiGet,
   apiPatch,
@@ -26,6 +28,7 @@ export default function StudentPortalPage() {
   const [mode, setMode] = useState<Mode>("login");
   const [student, setStudent] = useState<StudentPortalProfile | null>(null);
   const [payments, setPayments] = useState<StudentPortalPayments | null>(null);
+  const [attendance, setAttendance] = useState<StudentPortalAttendance | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
@@ -43,9 +46,12 @@ export default function StudentPortalPage() {
       setStudent(profile.student);
       const paymentData = await apiGet<StudentPortalPayments>("/student/payments");
       setPayments(paymentData);
+      const attendanceData = await apiGet<StudentPortalAttendance>("/student/attendance");
+      setAttendance(attendanceData);
     } catch {
       setStudent(null);
       setPayments(null);
+      setAttendance(null);
     } finally {
       setIsLoading(false);
     }
@@ -63,6 +69,8 @@ export default function StudentPortalPage() {
       setStudent(profile.student);
       const paymentData = await apiGet<StudentPortalPayments>("/student/payments");
       setPayments(paymentData);
+      const attendanceData = await apiGet<StudentPortalAttendance>("/student/attendance");
+      setAttendance(attendanceData);
       event.currentTarget.reset();
     } catch (caught) {
       setError(getApiErrorMessage(caught));
@@ -92,6 +100,7 @@ export default function StudentPortalPage() {
     await apiPost("/student/logout", {});
     setStudent(null);
     setPayments(null);
+    setAttendance(null);
     setMode("login");
   }
 
@@ -109,7 +118,7 @@ export default function StudentPortalPage() {
         <header className="student-portal-header">
           <div>
             <p className="eyebrow">Student Portal</p>
-            <h1>Natyarasa student self-service</h1>
+            <h1>Natyarasa students Portal</h1>
           </div>
           <div className="student-portal-actions">
             <Link className="secondary-action" href="/">
@@ -212,6 +221,52 @@ export default function StudentPortalPage() {
                 ) : (
                   <div className="empty-state">
                     No payment records are assigned to your account yet.
+                  </div>
+                )}
+              </div>
+            </section>
+
+            <section className="student-portal-panel">
+              <div className="panel-title">
+                <div>
+                  <p className="eyebrow">Attendance</p>
+                  <h2>Class attendance</h2>
+                </div>
+                <CalendarCheck size={22} />
+              </div>
+              <div className="student-payment-summary">
+                <div>
+                  <span>Classes attended</span>
+                  <strong>{attendance?.attended_count ?? 0}</strong>
+                </div>
+                <div className="warning">
+                  <span>Classes missed</span>
+                  <strong>{attendance?.missed_count ?? 0}</strong>
+                </div>
+                <div>
+                  <span>Total records</span>
+                  <strong>{attendance?.attendance_records.length ?? 0}</strong>
+                </div>
+              </div>
+              <div className="student-payment-list">
+                {(attendance?.attendance_records ?? []).length ? (
+                  attendance?.attendance_records.map((record) => (
+                    <article key={record.id}>
+                      <div>
+                        <strong>{record.class_name ?? "Class"}</strong>
+                        <span>
+                          {record.session_date} · {record.term}
+                        </span>
+                      </div>
+                      <div>
+                        <strong>{record.status}</strong>
+                        <span>{record.notes ?? "No notes"}</span>
+                      </div>
+                    </article>
+                  ))
+                ) : (
+                  <div className="empty-state">
+                    No attendance records are assigned to your account yet.
                   </div>
                 )}
               </div>

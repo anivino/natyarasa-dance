@@ -1,38 +1,44 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
-  <title id="title">Natyarasa School Of Arts dance logo</title>
-  <desc id="desc">A traditional Indian classical dancer silhouette framed by a temple arch and lotus in maroon and gold.</desc>
+  <title id="title">Natyarasa Indian classical dance logo</title>
+  <desc id="desc">A Bharatanatyam inspired dancer with mudra hands, ghungroo bells, lotus base, and temple halo.</desc>
   <defs>
-    <radialGradient id="maroonField" cx="50%" cy="36%" r="68%">
-      <stop offset="0" stop-color="#9b1430"/>
-      <stop offset="0.58" stop-color="#430711"/>
-      <stop offset="1" stop-color="#210306"/>
+    <radialGradient id="halo" cx="50%" cy="46%" r="62%">
+      <stop offset="0" stop-color="#fff4d6"/>
+      <stop offset="0.36" stop-color="#f5a400"/>
+      <stop offset="0.72" stop-color="#8f1230"/>
+      <stop offset="1" stop-color="#280407"/>
     </radialGradient>
-    <linearGradient id="goldStroke" x1="118" x2="394" y1="72" y2="436" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#fff2c9"/>
-      <stop offset="0.42" stop-color="#f5a400"/>
-      <stop offset="1" stop-color="#b87918"/>
-    </linearGradient>
-    <linearGradient id="creamGold" x1="168" x2="344" y1="124" y2="402" gradientUnits="userSpaceOnUse">
+    <linearGradient id="gold" x1="96" x2="416" y1="72" y2="440" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#fff8e9"/>
       <stop offset="0.5" stop-color="#ffd36a"/>
-      <stop offset="1" stop-color="#f5a400"/>
+      <stop offset="1" stop-color="#c07a13"/>
+    </linearGradient>
+    <linearGradient id="silk" x1="184" x2="328" y1="166" y2="392" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff2c9"/>
+      <stop offset="0.42" stop-color="#f5a400"/>
+      <stop offset="1" stop-color="#9b1430"/>
     </linearGradient>
   </defs>
-  <circle cx="256" cy="256" r="232" fill="#210306"/>
-  <circle cx="256" cy="256" r="214" fill="url(#maroonField)" stroke="url(#goldStroke)" stroke-width="12"/>
-  <path d="M116 340c12-116 62-184 140-184s128 68 140 184" fill="none" stroke="#fff2c9" stroke-linecap="round" stroke-width="16"/>
-  <path d="M150 340c11-82 47-130 106-130s95 48 106 130" fill="none" stroke="#f5a400" stroke-linecap="round" stroke-width="8" opacity=".78"/>
-  <path d="M118 356h276" stroke="#fff2c9" stroke-linecap="round" stroke-width="12"/>
-  <circle cx="256" cy="132" r="28" fill="url(#creamGold)"/>
-  <path d="M236 112c9-25 31-25 40 0" fill="none" stroke="#fff8e9" stroke-linecap="round" stroke-width="6"/>
-  <path d="M256 166v88" stroke="url(#creamGold)" stroke-linecap="round" stroke-width="18"/>
-  <path d="M180 210c44-32 90-32 152 0" fill="none" stroke="url(#creamGold)" stroke-linecap="round" stroke-width="18"/>
-  <path d="M176 209c-24-7-39-23-44-48 27 3 45 17 54 42" fill="none" stroke="#ffd36a" stroke-linecap="round" stroke-linejoin="round" stroke-width="11"/>
-  <path d="M336 209c24-7 39-23 44-48-27 3-45 17-54 42" fill="none" stroke="#ffd36a" stroke-linecap="round" stroke-linejoin="round" stroke-width="11"/>
-  <path d="M256 252c-35 33-59 73-72 120" fill="none" stroke="url(#creamGold)" stroke-linecap="round" stroke-width="18"/>
-  <path d="M256 252c35 33 59 73 72 120" fill="none" stroke="url(#creamGold)" stroke-linecap="round" stroke-width="18"/>
-  <path d="M170 380c25-10 49-10 72 0-20 20-45 24-72 0Z" fill="#ffd36a"/>
-  <path d="M270 380c23-10 47-10 72 0-27 24-52 20-72 0Z" fill="#ffd36a"/>
-  <path d="M212 436c15-30 30-45 44-45s29 15 44 45c-29 14-59 14-88 0Z" fill="#fff2c9"/>
-  <path d="M228 432c11-17 20-26 28-26s17 9 28 26" fill="none" stroke="#9b1430" stroke-linecap="round" stroke-width="7"/>
+  <circle cx="256" cy="256" r="238" fill="#210306"/>
+  <circle cx="256" cy="256" r="218" fill="url(#halo)" stroke="#fff2c9" stroke-width="8"/>
+  <path d="M104 344c20-124 72-194 152-194s132 70 152 194" fill="none" stroke="#fff2c9" stroke-linecap="round" stroke-width="12" opacity=".92"/>
+  <path d="M136 344c16-87 56-138 120-138s104 51 120 138" fill="none" stroke="#4a0711" stroke-linecap="round" stroke-width="8" opacity=".72"/>
+  <circle cx="256" cy="128" r="26" fill="#4a0711"/>
+  <circle cx="256" cy="128" r="12" fill="#ffd36a"/>
+  <path d="M233 104c9-24 37-24 46 0" fill="none" stroke="#fff8e9" stroke-linecap="round" stroke-width="6"/>
+  <path d="M256 158v82" stroke="url(#gold)" stroke-linecap="round" stroke-width="18"/>
+  <path d="M194 206c33-28 91-28 124 0" fill="none" stroke="url(#gold)" stroke-linecap="round" stroke-width="16"/>
+  <path d="M190 206c-31 5-54-5-70-31 34-10 59-1 76 27" fill="none" stroke="#fff2c9" stroke-linecap="round" stroke-linejoin="round" stroke-width="10"/>
+  <path d="M322 206c31 5 54-5 70-31-34-10-59-1-76 27" fill="none" stroke="#fff2c9" stroke-linecap="round" stroke-linejoin="round" stroke-width="10"/>
+  <path d="M218 244h76l-20 88h-36z" fill="url(#silk)" stroke="#fff2c9" stroke-linejoin="round" stroke-width="6"/>
+  <path d="M244 326c-34 21-61 48-82 82" fill="none" stroke="url(#gold)" stroke-linecap="round" stroke-width="17"/>
+  <path d="M268 326c34 21 61 48 82 82" fill="none" stroke="url(#gold)" stroke-linecap="round" stroke-width="17"/>
+  <path d="M142 420c35-17 67-17 96 0-32 27-64 27-96 0Z" fill="#fff2c9"/>
+  <path d="M274 420c29-17 61-17 96 0-32 27-64 27-96 0Z" fill="#fff2c9"/>
+  <path d="M186 388c18-5 35-5 52 0" stroke="#4a0711" stroke-linecap="round" stroke-width="7"/>
+  <path d="M274 388c17-5 34-5 52 0" stroke="#4a0711" stroke-linecap="round" stroke-width="7"/>
+  <path d="M188 458c35-34 101-34 136 0" fill="none" stroke="#fff2c9" stroke-linecap="round" stroke-width="12"/>
+  <circle cx="220" cy="454" r="7" fill="#ffd36a"/>
+  <circle cx="256" cy="446" r="7" fill="#ffd36a"/>
+  <circle cx="292" cy="454" r="7" fill="#ffd36a"/>
 </svg>

@@ -556,60 +556,153 @@ function ClassesScreen(props: CommonScreenProps) {
 }
 
 function AttendanceScreen(props: CommonScreenProps) {
+  const [classId, setClassId] = useState("");
+  const [studentIds, setStudentIds] = useState<string[]>([]);
+  const [sessionDate, setSessionDate] = useState(new Date().toISOString().slice(0, 10));
+  const [status, setStatus] = useState("present");
+  const [notes, setNotes] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+
+  const filteredStudents = props.students
+    .filter(isActive)
+    .filter((student) =>
+      classId
+        ? student.assignments?.some(
+            (assignment) =>
+              assignment.class_id === classId && assignment.status === "active",
+          )
+        : false,
+    );
+
+  async function submitAttendance() {
+    props.setMessage("");
+    if (!classId || !sessionDate || studentIds.length === 0) {
+      props.setMessage("Choose a class, date, and at least one student.");
+      return;
+    }
+    setIsSaving(true);
+    try {
+      await Promise.all(
+        studentIds.map((studentId) =>
+          apiPost("/admin/school/attendance", {
+            class_id: classId,
+            notes,
+            session_date: sessionDate,
+            status,
+            student_id: studentId,
+          }),
+        ),
+      );
+      setStudentIds([]);
+      setNotes("");
+      await props.onChange();
+      props.setMessage("Attendance updated.");
+    } catch (caught) {
+      props.setMessage(getApiErrorMessage(caught));
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
   return (
-    <CrudScreen
-      columns={[
-        [
-          "Student",
-          (row: AttendanceRecord) =>
-            displayStudent(props.students.find((student) => student.id === row.student_id)),
-        ],
-        [
-          "Class",
-          (row: AttendanceRecord) =>
-            props.classes.find((danceClass) => danceClass.id === row.class_id)?.name ??
-            "Unknown",
-        ],
-        ["Date", (row: AttendanceRecord) => row.session_date],
-        ["Status", (row: AttendanceRecord) => row.status],
-      ]}
-      createPath="/admin/school/attendance"
-      fields={[
-        {
-          name: "student_id",
-          label: "Student",
-          required: true,
-          options: props.students
-            .filter(isActive)
-            .map((student) => option(student.id, displayStudent(student))),
-        },
-        {
-          name: "class_id",
-          label: "Class",
-          required: true,
-          options: props.classes
-            .filter(isActive)
-            .map((danceClass) => option(danceClass.id, danceClass.name)),
-        },
-        { name: "session_date", label: "Class date", required: true, type: "date" },
-        {
-          name: "status",
-          label: "Status",
-          required: true,
-          options: [
-            ["present", "Present"],
-            ["absent", "Absent"],
-            ["late", "Late"],
-            ["excused", "Excused"],
-          ],
-        },
-        { name: "notes", label: "Notes" },
-      ]}
-      records={props.attendanceRecords}
-      title="Attendance"
-      updatePath={(id) => `/admin/school/attendance/${id}`}
-      {...props}
-    />
+    <section className="management-layout">
+      <div className="panel">
+        <PanelTitle title="Attendance records" />
+        <ResponsiveTable
+          columns={[
+            [
+              "Student",
+              (row: AttendanceRecord) =>
+                displayStudent(
+                  props.students.find((student) => student.id === row.student_id),
+                ),
+            ],
+            [
+              "Class",
+              (row: AttendanceRecord) =>
+                props.classes.find((danceClass) => danceClass.id === row.class_id)
+                  ?.name ?? "Unknown",
+            ],
+            ["Date", (row: AttendanceRecord) => row.session_date],
+            ["Status", (row: AttendanceRecord) => row.status],
+          ]}
+          records={props.attendanceRecords}
+        />
+      </div>
+      <div className="panel form-panel">
+        <PanelTitle title="Mark attendance" />
+        <div className="form-grid">
+          <label>
+            <span>Class</span>
+            <select
+              onChange={(event) => {
+                setClassId(event.target.value);
+                setStudentIds([]);
+              }}
+              required
+              value={classId}
+            >
+              <option value="">Select class</option>
+              {props.classes.filter(isActive).map((danceClass) => (
+                <option key={danceClass.id} value={danceClass.id}>
+                  {danceClass.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span>Class date</span>
+            <input
+              onChange={(event) => setSessionDate(event.target.value)}
+              required
+              type="date"
+              value={sessionDate}
+            />
+          </label>
+          <label>
+            <span>Status</span>
+            <select onChange={(event) => setStatus(event.target.value)} value={status}>
+              <option value="present">Present</option>
+              <option value="absent">Absent</option>
+              <option value="late">Late</option>
+              <option value="excused">Excused</option>
+            </select>
+          </label>
+          <label className="wide-field">
+            <span>Students</span>
+            <select
+              multiple
+              onChange={(event) =>
+                setStudentIds(
+                  Array.from(event.target.selectedOptions).map((item) => item.value),
+                )
+              }
+              size={Math.min(Math.max(filteredStudents.length, 4), 9)}
+              value={studentIds}
+            >
+              {filteredStudents.map((student) => (
+                <option key={student.id} value={student.id}>
+                  {displayStudent(student)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="wide-field">
+            <span>Notes</span>
+            <input onChange={(event) => setNotes(event.target.value)} value={notes} />
+          </label>
+          <button
+            className="primary-action"
+            disabled={isSaving}
+            onClick={submitAttendance}
+            type="button"
+          >
+            <Save size={17} />
+            {isSaving ? "Saving" : "Mark selected students"}
+          </button>
+        </div>
+      </div>
+    </section>
   );
 }
 

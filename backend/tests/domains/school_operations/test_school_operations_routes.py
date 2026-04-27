@@ -270,6 +270,53 @@ def test_attendance_records_can_be_upserted_and_filtered(client: TestClient) -> 
     assert invalid_response.status_code == 422
 
 
+def test_student_portal_lists_attendance_with_counts_and_terms(
+    client: TestClient,
+) -> None:
+    login(client)
+    class_id = create_class(client)
+    student_response = client.post(
+        "/api/admin/school/students",
+        json={
+            "first_name": "Leela",
+            "last_name": "Nair",
+            "contact_email": "leela@example.com",
+        },
+    )
+    student_id = student_response.json()["id"]
+    for session_date, status in [
+        ("2026-04-27", "present"),
+        ("2026-05-04", "absent"),
+    ]:
+        response = client.post(
+            "/api/admin/school/attendance",
+            json={
+                "student_id": student_id,
+                "class_id": class_id,
+                "session_date": session_date,
+                "status": status,
+            },
+        )
+        assert response.status_code == 200
+
+    register_response = client.post(
+        "/api/student/register",
+        json={
+            "first_name": "Leela",
+            "last_name": "Nair",
+            "contact_email": "leela@example.com",
+            "password": "Student@1234",
+        },
+    )
+    attendance_response = client.get("/api/student/attendance")
+
+    assert register_response.status_code == 200
+    assert attendance_response.status_code == 200
+    assert attendance_response.json()["attended_count"] == 1
+    assert attendance_response.json()["missed_count"] == 1
+    assert attendance_response.json()["attendance_records"][0]["term"] == "Term 3"
+
+
 def test_teachers_can_be_created_updated_listed_and_archived(
     client: TestClient,
 ) -> None:

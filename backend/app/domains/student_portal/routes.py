@@ -8,6 +8,7 @@ from backend.app.db.session import get_db_session
 from backend.app.domains.auth.errors import AuthError
 from backend.app.domains.student_portal.schemas import (
     OkResponse,
+    StudentPortalAttendanceResponse,
     StudentPortalLoginRequest,
     StudentPortalPaymentsResponse,
     StudentPortalProfileUpdateRequest,
@@ -158,3 +159,22 @@ def payments(
     except AuthError as error:
         raise portal_http_exception(error) from error
     return StudentPortalPaymentsResponse(payments=payment_rows, **totals)
+
+
+@router.get("/attendance", response_model=StudentPortalAttendanceResponse)
+def attendance(
+    request: Request,
+    service: StudentPortal,
+    settings: SettingsDep,
+) -> StudentPortalAttendanceResponse:
+    try:
+        student = service.validate_session(
+            request.cookies.get(settings.student_auth_cookie_name)
+        )
+        attendance_rows, totals = service.list_attendance(student)
+    except AuthError as error:
+        raise portal_http_exception(error) from error
+    return StudentPortalAttendanceResponse(
+        attendance_records=attendance_rows,
+        **totals,
+    )

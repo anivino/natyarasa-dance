@@ -1548,6 +1548,13 @@ html {
 
 .nsa-hero-photo {
   object-fit: cover;
+  transform: scale(1.01);
+  transition: transform 320ms ease, filter 320ms ease;
+}
+
+.nsa-hero-stage:hover .nsa-hero-photo {
+  filter: saturate(1.08) contrast(1.04);
+  transform: scale(1.055) translateZ(24px);
 }
 
 .nsa-temple-arch {
@@ -1618,10 +1625,24 @@ html {
   box-shadow: var(--nsa-shadow);
   overflow: hidden;
   position: relative;
+  transform-style: preserve-3d;
+  transition: box-shadow 220ms ease, transform 220ms ease;
 }
 
 .nsa-about-portrait img {
   object-fit: cover;
+  transform: scale(1.01);
+  transition: transform 320ms ease, filter 320ms ease;
+}
+
+.nsa-about-portrait:hover {
+  box-shadow: 0 34px 90px rgba(29, 5, 8, 0.52);
+  transform: perspective(1100px) rotateX(2deg) rotateY(-3deg) translateY(-5px);
+}
+
+.nsa-about-portrait:hover img {
+  filter: saturate(1.08) contrast(1.04);
+  transform: scale(1.07);
 }
 
 .nsa-glass-panel,
@@ -1789,7 +1810,14 @@ html {
   justify-content: center;
   overflow: hidden;
   position: relative;
+  transform: translateZ(18px);
+  transition: transform 220ms ease, filter 220ms ease;
   width: 100%;
+}
+
+.nsa-video-card:hover .nsa-video-thumb {
+  filter: saturate(1.12) contrast(1.04);
+  transform: translateZ(34px) scale(1.025);
 }
 
 .nsa-video-thumb::after {
@@ -2020,6 +2048,12 @@ html {
 
 .nsa-stack-card img {
   object-fit: cover;
+  transition: transform 360ms ease, filter 360ms ease;
+}
+
+.nsa-stack-stage:hover .nsa-stack-card.layer-0 img {
+  filter: saturate(1.1) contrast(1.05);
+  transform: scale(1.055);
 }
 
 .nsa-stack-card.layer-0 {

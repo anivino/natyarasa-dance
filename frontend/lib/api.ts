@@ -18,6 +18,12 @@ export type PaymentSummary = {
 };
 
 export type Student = {
+  assignments?: Array<{
+    class_id: string | null;
+    id: string;
+    program_id: string | null;
+    status: string;
+  }>;
   archived_at: string | null;
   contact_email: string | null;
   contact_phone: string | null;
@@ -68,6 +74,22 @@ export type StudentPortalPayments = {
   total_due: string;
   total_outstanding: string;
   total_paid: string;
+};
+
+export type StudentPortalAttendanceRecord = {
+  class_id: string;
+  class_name: string | null;
+  id: string;
+  notes: string | null;
+  session_date: string;
+  status: string;
+  term: string;
+};
+
+export type StudentPortalAttendance = {
+  attendance_records: StudentPortalAttendanceRecord[];
+  attended_count: number;
+  missed_count: number;
 };
 
 export type Teacher = {

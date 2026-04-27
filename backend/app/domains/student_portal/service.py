@@ -13,10 +13,12 @@ from backend.app.domains.auth.security import (
 from backend.app.domains.payments.models import StudentPayment
 from backend.app.domains.school_operations.models import (
     ACTIVE_STATUS,
+    AttendanceRecord,
     Student,
     StudentSession,
 )
 from backend.app.domains.student_portal.schemas import (
+    StudentPortalAttendanceRecord,
     StudentPortalPayment,
     StudentPortalProfileUpdateRequest,
     StudentPortalRegisterRequest,
@@ -204,6 +206,43 @@ class StudentPortalService:
             "total_outstanding": total_outstanding,
         }
 
+    def list_attendance(
+        self, student: Student
+    ) -> tuple[list[StudentPortalAttendanceRecord], dict[str, int]]:
+        rows = self._session.scalars(
+            select(AttendanceRecord)
+            .where(AttendanceRecord.student_id == student.id)
+            .options(selectinload(AttendanceRecord.dance_class))
+            .order_by(AttendanceRecord.session_date.desc())
+        ).all()
+
+        attended_statuses = {"present", "late"}
+        missed_statuses = {"absent", "excused"}
+        attended_count = 0
+        missed_count = 0
+        records: list[StudentPortalAttendanceRecord] = []
+        for row in rows:
+            if row.status in attended_statuses:
+                attended_count += 1
+            if row.status in missed_statuses:
+                missed_count += 1
+            records.append(
+                StudentPortalAttendanceRecord(
+                    id=row.id,
+                    class_id=row.class_id,
+                    class_name=row.dance_class.name if row.dance_class else None,
+                    session_date=row.session_date,
+                    status=row.status,
+                    notes=row.notes,
+                    term=self._term_label(row.session_date),
+                )
+            )
+
+        return records, {
+            "attended_count": attended_count,
+            "missed_count": missed_count,
+        }
+
     def _create_session(self, student: Student) -> tuple[str, datetime]:
         now = datetime.now(UTC)
         issued_token = self._token_generator.issue()
@@ -251,3 +290,14 @@ class StudentPortalService:
             return None
         value = value.strip()
         return value or None
+
+    @staticmethod
+    def _term_label(session_date) -> str:
+        month_day = (session_date.month, session_date.day)
+        if (10, 1) <= month_day <= (12, 22):
+            return "Term 1"
+        if (1, 7) <= month_day <= (3, 29):
+            return "Term 2"
+        if (4, 13) <= month_day <= (7, 12):
+            return "Term 3"
+        return "Holiday / out of term"

@@ -199,11 +199,6 @@ export const siteContent = {
       alt: "Natyarasa stage memory photograph",
     },
     {
-      title: "Dance Programme",
-      image: `${performanceBase}/PHOTO-2026-04-27-11-03-32.jpg`,
-      alt: "Natyarasa dance programme photograph",
-    },
-    {
       title: "Performance Gallery",
       image: `${performanceBase}/8.jpeg`,
       alt: "Natyarasa performance gallery photograph",

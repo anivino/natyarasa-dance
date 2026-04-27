@@ -81,5 +81,21 @@ class StudentPortalPaymentsResponse(BaseModel):
     total_outstanding: Decimal
 
 
+class StudentPortalAttendanceRecord(BaseModel):
+    id: str
+    class_id: str
+    class_name: str | None
+    session_date: date
+    status: str
+    notes: str | None
+    term: str
+
+
+class StudentPortalAttendanceResponse(BaseModel):
+    attendance_records: list[StudentPortalAttendanceRecord]
+    attended_count: int
+    missed_count: int
+
+
 class OkResponse(BaseModel):
     ok: bool = True
