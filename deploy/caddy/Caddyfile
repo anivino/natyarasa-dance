@@ -1,12 +1,10 @@
 {
 	email {$ACME_EMAIL:admin@natyarasa.co.uk}
+	auto_https off
 }
 
-{$DOMAIN:natyarasa.co.uk}, www.{$DOMAIN:natyarasa.co.uk} {
+{$CADDY_SITE_ADDRESS::80} {
 	encode gzip zstd
-
-	@www host www.{$DOMAIN:natyarasa.co.uk}
-	redir @www https://{$DOMAIN:natyarasa.co.uk}{uri} permanent
 
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
