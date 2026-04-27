@@ -221,6 +221,55 @@ def test_students_classes_assignments_and_summary_counts(client: TestClient) -> 
     assert len(reminders_response.json()["reminders"]) == 1
 
 
+def test_attendance_records_can_be_upserted_and_filtered(client: TestClient) -> None:
+    login(client)
+    class_id = create_class(client)
+    student_response = client.post(
+        "/api/admin/school/students",
+        json={"first_name": "Maya", "last_name": "Iyer"},
+    )
+    student_id = student_response.json()["id"]
+
+    create_response = client.post(
+        "/api/admin/school/attendance",
+        json={
+            "student_id": student_id,
+            "class_id": class_id,
+            "session_date": "2026-04-27",
+            "status": "present",
+        },
+    )
+    upsert_response = client.post(
+        "/api/admin/school/attendance",
+        json={
+            "student_id": student_id,
+            "class_id": class_id,
+            "session_date": "2026-04-27",
+            "status": "late",
+            "notes": "Arrived after warm-up.",
+        },
+    )
+    list_response = client.get(
+        f"/api/admin/school/attendance?student_id={student_id}&class_id={class_id}"
+    )
+    invalid_response = client.post(
+        "/api/admin/school/attendance",
+        json={
+            "student_id": student_id,
+            "class_id": class_id,
+            "session_date": "2026-04-28",
+            "status": "unknown",
+        },
+    )
+
+    assert create_response.status_code == 200
+    assert upsert_response.status_code == 200
+    assert upsert_response.json()["id"] == create_response.json()["id"]
+    assert upsert_response.json()["status"] == "late"
+    assert len(list_response.json()["attendance_records"]) == 1
+    assert invalid_response.status_code == 422
+
+
 def test_teachers_can_be_created_updated_listed_and_archived(
     client: TestClient,
 ) -> None:

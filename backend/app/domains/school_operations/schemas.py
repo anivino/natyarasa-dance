@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
 
@@ -153,6 +153,36 @@ class GradeVideoUpdateRequest(BaseModel):
     grade: str | None = Field(default=None, min_length=1, max_length=120)
     video_url: str | None = Field(default=None, min_length=1, max_length=1000)
     description: str | None = Field(default=None, max_length=2000)
+
+
+class AttendanceRecordRequest(BaseModel):
+    student_id: str
+    class_id: str
+    session_date: date
+    status: str = Field(default="present", min_length=1, max_length=32)
+    notes: str | None = Field(default=None, max_length=1000)
+
+    @model_validator(mode="after")
+    def validate_status(self) -> "AttendanceRecordRequest":
+        allowed = {"present", "absent", "late", "excused"}
+        if self.status not in allowed:
+            raise ValueError("Attendance status must be present, absent, late, or excused.")
+        return self
+
+
+class AttendanceRecordUpdateRequest(BaseModel):
+    student_id: str | None = None
+    class_id: str | None = None
+    session_date: date | None = None
+    status: str | None = Field(default=None, min_length=1, max_length=32)
+    notes: str | None = Field(default=None, max_length=1000)
+
+    @model_validator(mode="after")
+    def validate_status(self) -> "AttendanceRecordUpdateRequest":
+        allowed = {"present", "absent", "late", "excused"}
+        if self.status is not None and self.status not in allowed:
+            raise ValueError("Attendance status must be present, absent, late, or excused.")
+        return self
 
 
 class RegistrationCreateRequest(BaseModel):
@@ -360,6 +390,21 @@ class CommunicationReminderResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class AttendanceRecordResponse(BaseModel):
+    id: str
+    student_id: str
+    class_id: str
+    session_date: date
+    status: str
+    notes: str | None
+    created_at: datetime
+    updated_at: datetime
+    student: StudentResponse | None = None
+    dance_class: ClassResponse | None = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class RegistrationRecordResponse(BaseModel):
     id: str
     student_id: str
@@ -411,6 +456,10 @@ class ConsentFormListResponse(BaseModel):
 
 class CommunicationReminderListResponse(BaseModel):
     reminders: list[CommunicationReminderResponse]
+
+
+class AttendanceRecordListResponse(BaseModel):
+    attendance_records: list[AttendanceRecordResponse]
 
 
 class RegistrationRecordListResponse(BaseModel):

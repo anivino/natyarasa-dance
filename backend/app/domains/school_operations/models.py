@@ -1,7 +1,18 @@
-from datetime import datetime
+from datetime import date, datetime
 from uuid import uuid4
 
-from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String, Table, func
+from sqlalchemy import (
+    Boolean,
+    Column,
+    Date,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    Table,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.app.db.base import Base
@@ -117,6 +128,9 @@ class DanceClass(Base):
     assignments: Mapped[list["StudentAssignment"]] = relationship(
         back_populates="dance_class"
     )
+    attendance_records: Mapped[list["AttendanceRecord"]] = relationship(
+        back_populates="dance_class"
+    )
 
 
 class Student(Base):
@@ -158,6 +172,10 @@ class Student(Base):
         back_populates="student",
         cascade="all, delete-orphan",
     )
+    attendance_records: Mapped[list["AttendanceRecord"]] = relationship(
+        back_populates="student",
+        cascade="all, delete-orphan",
+    )
 
 
 class StudentSession(Base):
@@ -189,6 +207,47 @@ class StudentSession(Base):
 
             expires_at = expires_at.replace(tzinfo=UTC)
         return self.revoked_at is None and expires_at > at
+
+
+class AttendanceRecord(Base):
+    __tablename__ = "attendance_records"
+    __table_args__ = (
+        UniqueConstraint(
+            "student_id",
+            "class_id",
+            "session_date",
+            name="uq_attendance_student_class_date",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    student_id: Mapped[str] = mapped_column(
+        ForeignKey("students.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    class_id: Mapped[str] = mapped_column(
+        ForeignKey("classes.id"),
+        index=True,
+        nullable=False,
+    )
+    session_date: Mapped[date] = mapped_column(Date, index=True, nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(32), default="present", index=True, nullable=False
+    )
+    notes: Mapped[str | None] = mapped_column(String(1000))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
+
+    student: Mapped[Student] = relationship(back_populates="attendance_records")
+    dance_class: Mapped[DanceClass] = relationship(back_populates="attendance_records")
 
 
 class Teacher(Base):

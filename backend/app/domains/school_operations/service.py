@@ -11,6 +11,7 @@ from backend.app.domains.school_operations.errors import (
 )
 from backend.app.domains.school_operations.models import (
     ACTIVE_STATUS,
+    AttendanceRecord,
     ClassEnquiry,
     CommunicationReminder,
     ConsentForm,
@@ -24,6 +25,7 @@ from backend.app.domains.school_operations.models import (
     Teacher,
 )
 from backend.app.domains.school_operations.repository import (
+    AttendanceRecordRepository,
     ClassRepository,
     ClassEnquiryRepository,
     CommunicationReminderRepository,
@@ -38,6 +40,8 @@ from backend.app.domains.school_operations.repository import (
     archive_record,
 )
 from backend.app.domains.school_operations.schemas import (
+    AttendanceRecordRequest,
+    AttendanceRecordUpdateRequest,
     ClassCreateRequest,
     ClassUpdateRequest,
     ClassEnquiryCreateRequest,
@@ -64,6 +68,7 @@ class SchoolOperationsService:
         self._dance_options = DanceOptionRepository(session)
         self._classes = ClassRepository(session)
         self._students = StudentRepository(session)
+        self._attendance_records = AttendanceRecordRepository(session)
         self._teachers = TeacherRepository(session)
         self._enquiries = ClassEnquiryRepository(session)
         self._grade_videos = GradeVideoRepository(session)
@@ -188,6 +193,51 @@ class SchoolOperationsService:
         student = self._require_student(student_id)
         archive_record(student, self._now())
         return self._commit(self._students.save(student))
+
+    def list_attendance_records(
+        self,
+        student_id: str | None = None,
+        class_id: str | None = None,
+        session_date=None,
+    ) -> list[AttendanceRecord]:
+        if student_id is not None:
+            self._require_student(student_id)
+        if class_id is not None:
+            self._require_class(class_id)
+        return self._attendance_records.list(
+            student_id=student_id,
+            class_id=class_id,
+            session_date=session_date,
+        )
+
+    def record_attendance(self, payload: AttendanceRecordRequest) -> AttendanceRecord:
+        self._require_active_student(payload.student_id)
+        self._require_active_class(payload.class_id)
+        attendance_record = self._attendance_records.get_for_session(
+            payload.student_id,
+            payload.class_id,
+            payload.session_date,
+        )
+        if attendance_record is None:
+            attendance_record = AttendanceRecord(**payload.model_dump())
+            return self._commit(self._attendance_records.create(attendance_record))
+
+        attendance_record.status = payload.status
+        attendance_record.notes = payload.notes
+        return self._commit(self._attendance_records.save(attendance_record))
+
+    def update_attendance_record(
+        self, attendance_record_id: str, payload: AttendanceRecordUpdateRequest
+    ) -> AttendanceRecord:
+        attendance_record = self._require_attendance_record(attendance_record_id)
+        changes = payload.model_dump(exclude_unset=True)
+        student_id = changes.get("student_id", attendance_record.student_id)
+        class_id = changes.get("class_id", attendance_record.class_id)
+        self._require_active_student(student_id)
+        self._require_active_class(class_id)
+        for key, value in changes.items():
+            setattr(attendance_record, key, value)
+        return self._commit(self._attendance_records.save(attendance_record))
 
     def list_teachers(self, active_only: bool = True) -> list[Teacher]:
         return self._teachers.list(active_only=active_only)
@@ -380,6 +430,18 @@ class SchoolOperationsService:
         if student is None:
             raise SchoolRecordNotFoundError("Student")
         return student
+
+    def _require_active_student(self, student_id: str) -> Student:
+        student = self._require_student(student_id)
+        if student.status != ACTIVE_STATUS:
+            raise ArchivedReferenceError("Referenced student is archived.")
+        return student
+
+    def _require_attendance_record(self, attendance_record_id: str) -> AttendanceRecord:
+        attendance_record = self._attendance_records.get_by_id(attendance_record_id)
+        if attendance_record is None:
+            raise SchoolRecordNotFoundError("Attendance record")
+        return attendance_record
 
     def _require_teacher(self, teacher_id: str) -> Teacher:
         teacher = self._teachers.get_by_id(teacher_id)

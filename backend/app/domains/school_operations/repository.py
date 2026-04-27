@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session, selectinload
 from backend.app.domains.school_operations.models import (
     ACTIVE_STATUS,
     ARCHIVED_STATUS,
+    AttendanceRecord,
     ClassEnquiry,
     CommunicationReminder,
     ConsentForm,
@@ -150,6 +151,59 @@ class StudentRepository:
             Student.status == ACTIVE_STATUS
         )
         return int(self._session.scalar(statement) or 0)
+
+
+class AttendanceRecordRepository:
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def create(self, attendance_record: AttendanceRecord) -> AttendanceRecord:
+        self._session.add(attendance_record)
+        self._session.flush()
+        return attendance_record
+
+    def get_by_id(self, attendance_record_id: str) -> AttendanceRecord | None:
+        return self._session.get(AttendanceRecord, attendance_record_id)
+
+    def get_for_session(
+        self, student_id: str, class_id: str, session_date
+    ) -> AttendanceRecord | None:
+        statement = select(AttendanceRecord).where(
+            AttendanceRecord.student_id == student_id,
+            AttendanceRecord.class_id == class_id,
+            AttendanceRecord.session_date == session_date,
+        )
+        return self._session.scalar(statement)
+
+    def list(
+        self,
+        student_id: str | None = None,
+        class_id: str | None = None,
+        session_date=None,
+    ) -> list[AttendanceRecord]:
+        statement = select(AttendanceRecord).options(
+            selectinload(AttendanceRecord.student),
+            selectinload(AttendanceRecord.dance_class),
+        )
+        if student_id is not None:
+            statement = statement.where(AttendanceRecord.student_id == student_id)
+        if class_id is not None:
+            statement = statement.where(AttendanceRecord.class_id == class_id)
+        if session_date is not None:
+            statement = statement.where(AttendanceRecord.session_date == session_date)
+        return list(
+            self._session.scalars(
+                statement.order_by(
+                    AttendanceRecord.session_date.desc(),
+                    AttendanceRecord.created_at.desc(),
+                )
+            )
+        )
+
+    def save(self, attendance_record: AttendanceRecord) -> AttendanceRecord:
+        self._session.add(attendance_record)
+        self._session.flush()
+        return attendance_record
 
 
 class TeacherRepository:

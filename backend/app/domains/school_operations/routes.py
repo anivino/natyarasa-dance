@@ -2,12 +2,17 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
+from datetime import date
 
 from backend.app.db.session import get_db_session
 from backend.app.domains.auth.dependencies import get_current_admin
 from backend.app.domains.auth.models import AdminUser
 from backend.app.domains.school_operations.errors import SchoolOperationsError
 from backend.app.domains.school_operations.schemas import (
+    AttendanceRecordListResponse,
+    AttendanceRecordRequest,
+    AttendanceRecordResponse,
+    AttendanceRecordUpdateRequest,
     ClassCreateRequest,
     ClassEnquiryCreateRequest,
     ClassEnquiryListResponse,
@@ -284,6 +289,57 @@ def archive_student(
     _ = current_admin
     try:
         return StudentResponse.model_validate(service.archive_student(student_id))
+    except SchoolOperationsError as error:
+        raise school_http_exception(error) from error
+
+
+@router.get("/attendance", response_model=AttendanceRecordListResponse)
+def list_attendance_records(
+    current_admin: CurrentAdmin,
+    service: SchoolService,
+    student_id: str | None = None,
+    class_id: str | None = None,
+    session_date: date | None = None,
+) -> AttendanceRecordListResponse:
+    _ = current_admin
+    try:
+        attendance_records = service.list_attendance_records(
+            student_id=student_id,
+            class_id=class_id,
+            session_date=session_date,
+        )
+    except SchoolOperationsError as error:
+        raise school_http_exception(error) from error
+    return AttendanceRecordListResponse(attendance_records=attendance_records)
+
+
+@router.post("/attendance", response_model=AttendanceRecordResponse)
+def record_attendance(
+    payload: AttendanceRecordRequest,
+    current_admin: CurrentAdmin,
+    service: SchoolService,
+) -> AttendanceRecordResponse:
+    _ = current_admin
+    try:
+        return AttendanceRecordResponse.model_validate(
+            service.record_attendance(payload)
+        )
+    except SchoolOperationsError as error:
+        raise school_http_exception(error) from error
+
+
+@router.patch("/attendance/{attendance_record_id}", response_model=AttendanceRecordResponse)
+def update_attendance_record(
+    attendance_record_id: str,
+    payload: AttendanceRecordUpdateRequest,
+    current_admin: CurrentAdmin,
+    service: SchoolService,
+) -> AttendanceRecordResponse:
+    _ = current_admin
+    try:
+        return AttendanceRecordResponse.model_validate(
+            service.update_attendance_record(attendance_record_id, payload)
+        )
     except SchoolOperationsError as error:
         raise school_http_exception(error) from error
 

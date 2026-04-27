@@ -5,6 +5,7 @@ import {
   Archive,
   BookOpen,
   CalendarClock,
+  ClipboardCheck,
   ClipboardSignature,
   Clapperboard,
   CreditCard,
@@ -26,6 +27,7 @@ import {
 import { useRouter } from "next/navigation";
 import {
   AdminProfile,
+  AttendanceRecord,
   ClassRecord,
   ClassEnquiry,
   CommunicationReminder,
@@ -52,6 +54,7 @@ type SectionKey =
   | "teachers"
   | "enquiries"
   | "classes"
+  | "attendance"
   | "programs"
   | "dance-options"
   | "payment-options"
@@ -69,6 +72,7 @@ const sections = [
   { key: "teachers", label: "Teachers", icon: UserRound },
   { key: "enquiries", label: "Enquiries", icon: Inbox },
   { key: "classes", label: "Classes", icon: CalendarClock },
+  { key: "attendance", label: "Attendance", icon: ClipboardCheck },
   { key: "programs", label: "Programs", icon: BookOpen },
   { key: "dance-options", label: "Dance", icon: Music2 },
   { key: "payment-options", label: "Payment options", icon: CreditCard },
@@ -105,6 +109,7 @@ export default function AdminPage() {
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [enquiries, setEnquiries] = useState<ClassEnquiry[]>([]);
   const [classes, setClasses] = useState<ClassRecord[]>([]);
+  const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([]);
   const [programs, setPrograms] = useState<Program[]>([]);
   const [danceOptions, setDanceOptions] = useState<DanceOption[]>([]);
   const [paymentOptions, setPaymentOptions] = useState<PaymentOption[]>([]);
@@ -125,6 +130,7 @@ export default function AdminPage() {
         teachersResponse,
         enquiriesResponse,
         classesResponse,
+        attendanceResponse,
         programsResponse,
         danceOptionsResponse,
         paymentOptionsResponse,
@@ -140,6 +146,7 @@ export default function AdminPage() {
         apiGet<{ teachers: Teacher[] }>("/admin/school/teachers?active_only=false"),
         apiGet<{ enquiries: ClassEnquiry[] }>("/admin/school/enquiries"),
         apiGet<{ classes: ClassRecord[] }>("/admin/school/classes?active_only=false"),
+        apiGet<{ attendance_records: AttendanceRecord[] }>("/admin/school/attendance"),
         apiGet<{ programs: Program[] }>("/admin/school/programs?active_only=false"),
         apiGet<{ dance_options: DanceOption[] }>(
           "/admin/school/dance-options?active_only=false",
@@ -165,6 +172,7 @@ export default function AdminPage() {
       setTeachers(teachersResponse.teachers);
       setEnquiries(enquiriesResponse.enquiries);
       setClasses(classesResponse.classes);
+      setAttendanceRecords(attendanceResponse.attendance_records);
       setPrograms(programsResponse.programs);
       setDanceOptions(danceOptionsResponse.dance_options);
       setPaymentOptions(paymentOptionsResponse.payment_options);
@@ -293,6 +301,7 @@ export default function AdminPage() {
         {loadState !== "loading" ? (
           <AdminContent
             activeSection={activeSection}
+            attendanceRecords={attendanceRecords}
             classes={classes}
             consentForms={consentForms}
             danceOptions={danceOptions}
@@ -319,6 +328,7 @@ export default function AdminPage() {
 
 function AdminContent(props: {
   activeSection: SectionKey;
+  attendanceRecords: AttendanceRecord[];
   classes: ClassRecord[];
   consentForms: ConsentForm[];
   danceOptions: DanceOption[];
@@ -344,6 +354,7 @@ function AdminContent(props: {
   if (props.activeSection === "teachers") return <TeachersScreen {...props} />;
   if (props.activeSection === "enquiries") return <EnquiriesScreen {...props} />;
   if (props.activeSection === "classes") return <ClassesScreen {...props} />;
+  if (props.activeSection === "attendance") return <AttendanceScreen {...props} />;
   if (props.activeSection === "programs") return <ProgramsScreen {...props} />;
   if (props.activeSection === "dance-options") return <DanceOptionsScreen {...props} />;
   if (props.activeSection === "payment-options") return <PaymentOptionsScreen {...props} />;
@@ -539,6 +550,64 @@ function ClassesScreen(props: CommonScreenProps) {
       records={props.classes}
       title="Classes"
       updatePath={(id) => `/admin/school/classes/${id}`}
+      {...props}
+    />
+  );
+}
+
+function AttendanceScreen(props: CommonScreenProps) {
+  return (
+    <CrudScreen
+      columns={[
+        [
+          "Student",
+          (row: AttendanceRecord) =>
+            displayStudent(props.students.find((student) => student.id === row.student_id)),
+        ],
+        [
+          "Class",
+          (row: AttendanceRecord) =>
+            props.classes.find((danceClass) => danceClass.id === row.class_id)?.name ??
+            "Unknown",
+        ],
+        ["Date", (row: AttendanceRecord) => row.session_date],
+        ["Status", (row: AttendanceRecord) => row.status],
+      ]}
+      createPath="/admin/school/attendance"
+      fields={[
+        {
+          name: "student_id",
+          label: "Student",
+          required: true,
+          options: props.students
+            .filter(isActive)
+            .map((student) => option(student.id, displayStudent(student))),
+        },
+        {
+          name: "class_id",
+          label: "Class",
+          required: true,
+          options: props.classes
+            .filter(isActive)
+            .map((danceClass) => option(danceClass.id, danceClass.name)),
+        },
+        { name: "session_date", label: "Class date", required: true, type: "date" },
+        {
+          name: "status",
+          label: "Status",
+          required: true,
+          options: [
+            ["present", "Present"],
+            ["absent", "Absent"],
+            ["late", "Late"],
+            ["excused", "Excused"],
+          ],
+        },
+        { name: "notes", label: "Notes" },
+      ]}
+      records={props.attendanceRecords}
+      title="Attendance"
+      updatePath={(id) => `/admin/school/attendance/${id}`}
       {...props}
     />
   );
@@ -771,6 +840,7 @@ function RemindersScreen(props: CommonScreenProps) {
 }
 
 type CommonScreenProps = {
+  attendanceRecords: AttendanceRecord[];
   classes: ClassRecord[];
   consentForms: ConsentForm[];
   danceOptions: DanceOption[];

@@ -185,6 +185,15 @@ export type StudentPayment = {
   student_id: string;
 };
 
+export type AttendanceRecord = {
+  class_id: string;
+  id: string;
+  notes: string | null;
+  session_date: string;
+  status: string;
+  student_id: string;
+};
+
 type ApiErrorBody = {
   detail?: {
     error?: {
