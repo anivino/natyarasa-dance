@@ -1,29 +1,38 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
-  <title id="title">Natyarasa School Of Arts logo</title>
-  <desc id="desc">A temple arch inspired Natyarasa emblem with gold dance lines and maroon academy lettering.</desc>
+  <title id="title">Natyarasa School Of Arts dance logo</title>
+  <desc id="desc">A traditional Indian classical dancer silhouette framed by a temple arch and lotus in maroon and gold.</desc>
   <defs>
-    <linearGradient id="field" x1="82" x2="430" y1="58" y2="454" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#fff1cf"/>
-      <stop offset="0.28" stop-color="#f5a400"/>
-      <stop offset="0.64" stop-color="#9b1430"/>
-      <stop offset="1" stop-color="#2a0509"/>
-    </linearGradient>
-    <linearGradient id="gold" x1="112" x2="390" y1="118" y2="394" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#fff6df"/>
+    <radialGradient id="maroonField" cx="50%" cy="36%" r="68%">
+      <stop offset="0" stop-color="#9b1430"/>
+      <stop offset="0.58" stop-color="#430711"/>
+      <stop offset="1" stop-color="#210306"/>
+    </radialGradient>
+    <linearGradient id="goldStroke" x1="118" x2="394" y1="72" y2="436" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff2c9"/>
       <stop offset="0.42" stop-color="#f5a400"/>
-      <stop offset="1" stop-color="#d7a93a"/>
+      <stop offset="1" stop-color="#b87918"/>
+    </linearGradient>
+    <linearGradient id="creamGold" x1="168" x2="344" y1="124" y2="402" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff8e9"/>
+      <stop offset="0.5" stop-color="#ffd36a"/>
+      <stop offset="1" stop-color="#f5a400"/>
     </linearGradient>
   </defs>
-  <path d="M256 30c108 0 196 88 196 196 0 151-196 256-196 256S60 377 60 226C60 118 148 30 256 30Z" fill="#2a0509"/>
-  <path d="M256 54c94 0 170 76 170 170 0 128-170 221-170 221S86 352 86 224C86 130 162 54 256 54Z" fill="url(#field)"/>
-  <path d="M126 330c18-105 63-166 130-166s112 61 130 166" fill="none" stroke="#fff1cf" stroke-linecap="round" stroke-width="15" opacity=".9"/>
-  <path d="M154 330c14-76 49-121 102-121s88 45 102 121" fill="none" stroke="#430711" stroke-linecap="round" stroke-width="10" opacity=".72"/>
-  <path d="M184 330c9-48 33-76 72-76s63 28 72 76" fill="none" stroke="#fff1cf" stroke-linecap="round" stroke-width="7" opacity=".72"/>
-  <path d="M206 224c38-36 63-37 100-4" fill="none" stroke="url(#gold)" stroke-linecap="round" stroke-width="13"/>
-  <path d="M176 276c48-6 86-22 119-52" fill="none" stroke="#430711" stroke-linecap="round" stroke-width="13"/>
-  <path d="M335 276c-41-7-72-25-99-52" fill="none" stroke="#430711" stroke-linecap="round" stroke-width="13"/>
-  <circle cx="256" cy="145" r="19" fill="#430711"/>
-  <circle cx="256" cy="145" r="8" fill="#f5a400"/>
-  <path d="M176 370h160" stroke="#fff1cf" stroke-linecap="round" stroke-width="10"/>
-  <text x="256" y="414" fill="#fff1cf" font-family="Georgia, Times New Roman, serif" font-size="54" font-weight="700" text-anchor="middle">NSA</text>
+  <circle cx="256" cy="256" r="232" fill="#210306"/>
+  <circle cx="256" cy="256" r="214" fill="url(#maroonField)" stroke="url(#goldStroke)" stroke-width="12"/>
+  <path d="M116 340c12-116 62-184 140-184s128 68 140 184" fill="none" stroke="#fff2c9" stroke-linecap="round" stroke-width="16"/>
+  <path d="M150 340c11-82 47-130 106-130s95 48 106 130" fill="none" stroke="#f5a400" stroke-linecap="round" stroke-width="8" opacity=".78"/>
+  <path d="M118 356h276" stroke="#fff2c9" stroke-linecap="round" stroke-width="12"/>
+  <circle cx="256" cy="132" r="28" fill="url(#creamGold)"/>
+  <path d="M236 112c9-25 31-25 40 0" fill="none" stroke="#fff8e9" stroke-linecap="round" stroke-width="6"/>
+  <path d="M256 166v88" stroke="url(#creamGold)" stroke-linecap="round" stroke-width="18"/>
+  <path d="M180 210c44-32 90-32 152 0" fill="none" stroke="url(#creamGold)" stroke-linecap="round" stroke-width="18"/>
+  <path d="M176 209c-24-7-39-23-44-48 27 3 45 17 54 42" fill="none" stroke="#ffd36a" stroke-linecap="round" stroke-linejoin="round" stroke-width="11"/>
+  <path d="M336 209c24-7 39-23 44-48-27 3-45 17-54 42" fill="none" stroke="#ffd36a" stroke-linecap="round" stroke-linejoin="round" stroke-width="11"/>
+  <path d="M256 252c-35 33-59 73-72 120" fill="none" stroke="url(#creamGold)" stroke-linecap="round" stroke-width="18"/>
+  <path d="M256 252c35 33 59 73 72 120" fill="none" stroke="url(#creamGold)" stroke-linecap="round" stroke-width="18"/>
+  <path d="M170 380c25-10 49-10 72 0-20 20-45 24-72 0Z" fill="#ffd36a"/>
+  <path d="M270 380c23-10 47-10 72 0-27 24-52 20-72 0Z" fill="#ffd36a"/>
+  <path d="M212 436c15-30 30-45 44-45s29 15 44 45c-29 14-59 14-88 0Z" fill="#fff2c9"/>
+  <path d="M228 432c11-17 20-26 28-26s17 9 28 26" fill="none" stroke="#9b1430" stroke-linecap="round" stroke-width="7"/>
 </svg>

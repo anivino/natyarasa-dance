@@ -9,6 +9,8 @@ import {
   BookOpenCheck,
   CalendarDays,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   GraduationCap,
   Instagram,
   Mail,
@@ -48,6 +50,16 @@ export default function HomePage() {
   const [openFaq, setOpenFaq] = useState(0);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [enquiryStatus, setEnquiryStatus] = useState("");
+  const [activePerformance, setActivePerformance] = useState(0);
+
+  const currentPerformance =
+    siteContent.performancePhotos[activePerformance % siteContent.performancePhotos.length];
+  const performanceStack = [0, 1, 2].map(
+    (offset) =>
+      siteContent.performancePhotos[
+        (activePerformance + offset) % siteContent.performancePhotos.length
+      ],
+  );
 
   async function submitEnquiry(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -107,7 +119,6 @@ export default function HomePage() {
       </nav>
 
       <section className="nsa-hero" id="home">
-        <div className="nsa-hero-pattern" aria-hidden="true" />
         <div className="nsa-hero-copy">
           <p className="nsa-eyebrow">Indian classical dance school</p>
           <h1>{siteContent.heroTitle}</h1>
@@ -295,13 +306,54 @@ export default function HomePage() {
             ))}
           </div>
         </div>
-        <div className="nsa-recognition-gallery">
-          {siteContent.performancePhotos.map((photo) => (
-            <article className="nsa-recognition-photo" key={photo.image}>
-              <Image alt={photo.alt} fill sizes="(max-width: 900px) 50vw, 18vw" src={photo.image} />
-              <strong>{photo.title}</strong>
-            </article>
-          ))}
+        <div className="nsa-performance-stack" aria-label="Student performance gallery">
+          <div className="nsa-stack-stage">
+            {performanceStack.map((photo, index) => (
+              <article
+                className={`nsa-stack-card layer-${index}`}
+                key={`${photo.image}-${index}`}
+                aria-hidden={index !== 0}
+              >
+                <Image
+                  alt={index === 0 ? photo.alt : ""}
+                  fill
+                  priority={index === 0}
+                  sizes="(max-width: 900px) 92vw, 44vw"
+                  src={photo.image}
+                />
+              </article>
+            ))}
+            <strong>{currentPerformance.title}</strong>
+          </div>
+          <div className="nsa-stack-controls">
+            <button
+              aria-label="Previous performance photo"
+              onClick={() =>
+                setActivePerformance(
+                  (value) =>
+                    (value - 1 + siteContent.performancePhotos.length) %
+                    siteContent.performancePhotos.length,
+                )
+              }
+              type="button"
+            >
+              <ChevronLeft size={20} />
+            </button>
+            <span>
+              {activePerformance + 1} / {siteContent.performancePhotos.length}
+            </span>
+            <button
+              aria-label="Next performance photo"
+              onClick={() =>
+                setActivePerformance(
+                  (value) => (value + 1) % siteContent.performancePhotos.length,
+                )
+              }
+              type="button"
+            >
+              <ChevronRight size={20} />
+            </button>
+          </div>
         </div>
       </section>
 
