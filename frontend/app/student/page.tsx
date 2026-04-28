@@ -9,7 +9,6 @@ import {
   LogIn,
   LogOut,
   Save,
-  UserPlus,
   UserRound,
 } from "lucide-react";
 import {
@@ -22,10 +21,7 @@ import {
   getApiErrorMessage,
 } from "@/lib/api";
 
-type Mode = "login" | "register";
-
 export default function StudentPortalPage() {
-  const [mode, setMode] = useState<Mode>("login");
   const [student, setStudent] = useState<StudentPortalProfile | null>(null);
   const [payments, setPayments] = useState<StudentPortalPayments | null>(null);
   const [attendance, setAttendance] = useState<StudentPortalAttendance | null>(null);
@@ -64,8 +60,10 @@ export default function StudentPortalPage() {
     setIsSubmitting(true);
     const payload = Object.fromEntries(new FormData(event.currentTarget).entries());
     try {
-      const endpoint = mode === "login" ? "/student/login" : "/student/register";
-      const profile = await apiPost<{ student: StudentPortalProfile }>(endpoint, payload);
+      const profile = await apiPost<{ student: StudentPortalProfile }>(
+        "/student/login",
+        payload,
+      );
       setStudent(profile.student);
       const paymentData = await apiGet<StudentPortalPayments>("/student/payments");
       setPayments(paymentData);
@@ -101,7 +99,6 @@ export default function StudentPortalPage() {
     setStudent(null);
     setPayments(null);
     setAttendance(null);
-    setMode("login");
   }
 
   if (isLoading) {
@@ -274,46 +271,18 @@ export default function StudentPortalPage() {
           </div>
         ) : (
           <section className="student-portal-panel auth-panel">
-            <div className="auth-tabs">
-              <button
-                className={mode === "login" ? "active" : ""}
-                onClick={() => setMode("login")}
-                type="button"
-              >
-                Sign in
-              </button>
-              <button
-                className={mode === "register" ? "active" : ""}
-                onClick={() => setMode("register")}
-                type="button"
-              >
-                Create login
-              </button>
+            <div className="portal-access-note">
+              <p className="eyebrow">Secure access</p>
+              <h2>Existing students only</h2>
+              <p>
+                Student portal access is provided after joining Natyarasa. Please
+                contact the school if you need your login enabled.
+              </p>
             </div>
             <form className="form-stack" onSubmit={submitAuth}>
-              {mode === "register" ? (
-                <>
-                  <label>
-                    <span>First name</span>
-                    <input name="first_name" required />
-                  </label>
-                  <label>
-                    <span>Last name</span>
-                    <input name="last_name" />
-                  </label>
-                  <label>
-                    <span>Phone</span>
-                    <input name="contact_phone" />
-                  </label>
-                  <label>
-                    <span>Guardian</span>
-                    <input name="guardian_name" />
-                  </label>
-                </>
-              ) : null}
               <label>
                 <span>Email</span>
-                <input name={mode === "login" ? "email" : "contact_email"} required type="email" />
+                <input name="email" required type="email" />
               </label>
               <label>
                 <span>Password</span>
@@ -321,8 +290,8 @@ export default function StudentPortalPage() {
               </label>
               {error ? <div className="alert error">{error}</div> : null}
               <button className="primary-action" disabled={isSubmitting} type="submit">
-                {mode === "login" ? <LogIn size={16} /> : <UserPlus size={16} />}
-                {isSubmitting ? "Please wait" : mode === "login" ? "Sign in" : "Create login"}
+                <LogIn size={16} />
+                {isSubmitting ? "Please wait" : "Sign in"}
               </button>
             </form>
           </section>

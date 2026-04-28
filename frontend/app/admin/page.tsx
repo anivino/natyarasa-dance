@@ -3,16 +3,13 @@
 import { ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import {
   Archive,
-  BookOpen,
   CalendarClock,
   ClipboardCheck,
   ClipboardSignature,
   Clapperboard,
   CreditCard,
-  Gauge,
   Home,
   Inbox,
-  Landmark,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -54,13 +51,9 @@ type SectionKey =
   | "students"
   | "teachers"
   | "enquiries"
-  | "classes"
+  | "school-setup"
   | "attendance"
-  | "programs"
-  | "dance-options"
-  | "payment-options"
-  | "payment-periods"
-  | "student-payments"
+  | "payments"
   | "grade-videos"
   | "consent-forms"
   | "reminders";
@@ -68,20 +61,16 @@ type SectionKey =
 type LoadState = "loading" | "ready" | "error";
 
 const sections = [
-  { key: "dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { key: "students", label: "Students", icon: Users },
-  { key: "teachers", label: "Teachers", icon: UserRound },
-  { key: "enquiries", label: "Enquiries", icon: Inbox },
-  { key: "classes", label: "Classes", icon: CalendarClock },
-  { key: "attendance", label: "Attendance", icon: ClipboardCheck },
-  { key: "programs", label: "Programs", icon: BookOpen },
-  { key: "dance-options", label: "Dance", icon: Music2 },
-  { key: "payment-options", label: "Payment options", icon: CreditCard },
-  { key: "payment-periods", label: "Periods", icon: Landmark },
-  { key: "student-payments", label: "Student payments", icon: Gauge },
-  { key: "grade-videos", label: "Grade videos", icon: Clapperboard },
-  { key: "consent-forms", label: "Consent forms", icon: ClipboardSignature },
-  { key: "reminders", label: "Reminders", icon: CalendarClock },
+  { key: "dashboard", label: "Dashboard", icon: LayoutDashboard, disabled: false },
+  { key: "students", label: "Students", icon: Users, disabled: false },
+  { key: "enquiries", label: "Enquiries", icon: Inbox, disabled: false },
+  { key: "school-setup", label: "School setup", icon: Music2, disabled: false },
+  { key: "attendance", label: "Attendance", icon: ClipboardCheck, disabled: false },
+  { key: "payments", label: "Payments", icon: CreditCard, disabled: false },
+  { key: "grade-videos", label: "Grade videos", icon: Clapperboard, disabled: false },
+  { key: "consent-forms", label: "Consent forms", icon: ClipboardSignature, disabled: false },
+  { key: "reminders", label: "Reminders", icon: CalendarClock, disabled: false },
+  { key: "teachers", label: "Teachers", icon: UserRound, disabled: true },
 ] as const;
 
 const emptySchoolSummary: SchoolSummary = {
@@ -253,13 +242,22 @@ export default function AdminPage() {
             const Icon = section.icon;
             return (
               <button
-                className={activeSection === section.key ? "active" : ""}
+                className={[
+                  activeSection === section.key ? "active" : "",
+                  section.disabled ? "disabled" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
+                disabled={section.disabled}
                 key={section.key}
-                onClick={() => openSection(section.key)}
+                onClick={() => {
+                  if (!section.disabled) openSection(section.key);
+                }}
                 type="button"
               >
                 <Icon size={18} />
                 <span>{section.label}</span>
+                {section.disabled ? <small>Paused</small> : null}
               </button>
             );
           })}
@@ -352,15 +350,10 @@ function AdminContent(props: {
     return <Dashboard {...props} />;
   }
   if (props.activeSection === "students") return <StudentsScreen {...props} />;
-  if (props.activeSection === "teachers") return <TeachersScreen {...props} />;
   if (props.activeSection === "enquiries") return <EnquiriesScreen {...props} />;
-  if (props.activeSection === "classes") return <ClassesScreen {...props} />;
+  if (props.activeSection === "school-setup") return <SchoolSetupScreen {...props} />;
   if (props.activeSection === "attendance") return <AttendanceScreen {...props} />;
-  if (props.activeSection === "programs") return <ProgramsScreen {...props} />;
-  if (props.activeSection === "dance-options") return <DanceOptionsScreen {...props} />;
-  if (props.activeSection === "payment-options") return <PaymentOptionsScreen {...props} />;
-  if (props.activeSection === "payment-periods") return <PaymentPeriodsScreen {...props} />;
-  if (props.activeSection === "student-payments") return <StudentPaymentsScreen {...props} />;
+  if (props.activeSection === "payments") return <PaymentsScreen {...props} />;
   if (props.activeSection === "grade-videos") return <GradeVideosScreen {...props} />;
   if (props.activeSection === "consent-forms") return <ConsentFormsScreen {...props} />;
   return <RemindersScreen {...props} />;
@@ -385,19 +378,19 @@ function Dashboard(props: {
           value={props.schoolSummary.active_student_count}
         />
         <MetricCard
-          action={() => props.setActiveSection("classes")}
+          action={() => props.setActiveSection("school-setup")}
           label="Active classes"
           tone="coral"
           value={props.schoolSummary.active_class_count}
         />
         <MetricCard
-          action={() => props.setActiveSection("programs")}
+          action={() => props.setActiveSection("school-setup")}
           label="Active programs"
           tone="gold"
           value={props.schoolSummary.active_program_count}
         />
         <MetricCard
-          action={() => props.setActiveSection("student-payments")}
+          action={() => props.setActiveSection("payments")}
           label="Payment records"
           tone="violet"
           value={props.paymentSummary.total_count}
@@ -452,34 +445,6 @@ function StudentsScreen(props: CommonScreenProps) {
   );
 }
 
-function TeachersScreen(props: CommonScreenProps) {
-  return (
-    <CrudScreen
-      archivePath={(id) => `/admin/school/teachers/${id}/archive`}
-      columns={[
-        ["Name", (row: Teacher) => displayTeacher(row)],
-        ["Contact", (row: Teacher) => row.email ?? row.phone ?? "None"],
-        ["Specialities", (row: Teacher) => row.specialities ?? "Unspecified"],
-        ["Status", (row: Teacher) => row.status],
-      ]}
-      createPath="/admin/school/teachers"
-      fields={[
-        { name: "first_name", label: "First name", required: true },
-        { name: "last_name", label: "Last name" },
-        { name: "display_name", label: "Display name" },
-        { name: "email", label: "Email", type: "email" },
-        { name: "phone", label: "Phone" },
-        { name: "specialities", label: "Specialities" },
-        { name: "bio", label: "Bio" },
-      ]}
-      records={props.teachers}
-      title="Teachers"
-      updatePath={(id) => `/admin/school/teachers/${id}`}
-      {...props}
-    />
-  );
-}
-
 function EnquiriesScreen(props: CommonScreenProps) {
   return (
     <CrudScreen
@@ -515,6 +480,20 @@ function EnquiriesScreen(props: CommonScreenProps) {
       updatePath={(id) => `/admin/school/enquiries/${id}`}
       {...props}
     />
+  );
+}
+
+function SchoolSetupScreen(props: CommonScreenProps) {
+  return (
+    <div className="screen-stack">
+      <div className="section-note">
+        Programs, classes, and dance options are managed together because they define
+        the school timetable and curriculum structure.
+      </div>
+      <ClassesScreen {...props} />
+      <ProgramsScreen {...props} />
+      <DanceOptionsScreen {...props} />
+    </div>
   );
 }
 
@@ -753,6 +732,20 @@ function DanceOptionsScreen(props: CommonScreenProps) {
   );
 }
 
+function PaymentsScreen(props: CommonScreenProps) {
+  return (
+    <div className="screen-stack">
+      <div className="section-note">
+        Manage payment options, term or monthly periods, and individual student payment
+        records from one place.
+      </div>
+      <StudentPaymentsScreen {...props} />
+      <PaymentOptionsScreen {...props} />
+      <PaymentPeriodsScreen {...props} />
+    </div>
+  );
+}
+
 function PaymentOptionsScreen(props: CommonScreenProps) {
   return (
     <CrudScreen
@@ -901,20 +894,44 @@ function GradeVideosScreen(props: CommonScreenProps) {
 
 function ConsentFormsScreen(props: CommonScreenProps) {
   return (
-    <ReadOnlyScreen
-      columns={[
-        [
-          "Student",
-          (row: ConsentForm) =>
-            displayStudent(props.students.find((student) => student.id === row.student_id)),
-        ],
-        ["Delivery", (row: ConsentForm) => row.delivery_methods],
-        ["Recipient", (row: ConsentForm) => row.recipient_email ?? row.recipient_phone ?? "None"],
-        ["Status", (row: ConsentForm) => row.status],
-      ]}
-      records={props.consentForms}
-      title="Consent forms"
-    />
+    <section className="management-layout single-panel">
+      <div className="section-note">
+        Consent form templates can be uploaded later. This checklist is already linked
+        to students and classes so signed status can be tracked per student.
+      </div>
+      <div className="panel">
+        <PanelTitle title="Consent checklist" />
+        <ResponsiveTable
+          columns={[
+            [
+              "Student",
+              (row: ConsentForm) =>
+                displayStudent(
+                  props.students.find((student) => student.id === row.student_id),
+                ),
+            ],
+            [
+              "Class",
+              (row: ConsentForm) =>
+                props.classes.find((danceClass) => danceClass.id === row.class_id)
+                  ?.name ?? "Not assigned",
+            ],
+            ["Delivery", (row: ConsentForm) => row.delivery_methods],
+            [
+              "Recipient",
+              (row: ConsentForm) =>
+                row.recipient_email ?? row.recipient_phone ?? "None",
+            ],
+            [
+              "Signed",
+              (row: ConsentForm) => (row.signed_at ? "Signed" : "Not signed"),
+            ],
+            ["Status", (row: ConsentForm) => row.status],
+          ]}
+          records={props.consentForms}
+        />
+      </div>
+    </section>
   );
 }
 
@@ -1456,21 +1473,6 @@ function CrudScreen<T extends { id: string; status?: string }>(
   );
 }
 
-function ReadOnlyScreen<T extends { id: string }>(props: {
-  columns: [string, (record: T) => string][];
-  records: T[];
-  title: string;
-}) {
-  return (
-    <section className="management-layout single-panel">
-      <div className="panel">
-        <PanelTitle title={props.title} />
-        <ResponsiveTable columns={props.columns} records={props.records} />
-      </div>
-    </section>
-  );
-}
-
 function ResponsiveTable<T extends { id: string; status?: string }>(props: {
   archive?: (id: string) => Promise<void>;
   columns: [string, (record: T) => ReactNode][];
@@ -1596,11 +1598,6 @@ function notificationHref(reminder: CommunicationReminder) {
     return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
   }
   return "";
-}
-
-function displayTeacher(teacher: Teacher | undefined) {
-  if (!teacher) return "Unknown";
-  return teacher.display_name || [teacher.first_name, teacher.last_name].filter(Boolean).join(" ");
 }
 
 function isActive(record: { status: string }) {

@@ -389,6 +389,25 @@ def test_student_portal_lists_attendance_with_counts_and_terms(
     assert attendance_response.json()["attendance_records"][0]["term"] == "Term 3"
 
 
+def test_student_portal_registration_rejects_unknown_students(
+    client: TestClient,
+) -> None:
+    response = client.post(
+        "/api/student/register",
+        json={
+            "first_name": "Unknown",
+            "contact_email": "unknown-student@example.com",
+            "password": "Student@1234",
+        },
+    )
+
+    assert response.status_code == 403
+    assert (
+        response.json()["detail"]["error"]["message"]
+        == "Portal access is only available for enrolled Natyarasa students."
+    )
+
+
 def test_teachers_can_be_created_updated_listed_and_archived(
     client: TestClient,
 ) -> None:

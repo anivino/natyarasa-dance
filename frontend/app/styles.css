@@ -1,16 +1,16 @@
 :root {
   color-scheme: dark;
-  --bg: #111412;
-  --panel: #1a211d;
-  --panel-strong: #202a24;
-  --line: rgba(232, 239, 229, 0.14);
-  --text: #f4f8f1;
-  --muted: #a9b8ad;
-  --aqua: #58d7c4;
-  --coral: #ff7e67;
-  --gold: #e4c766;
-  --violet: #a998ff;
-  --danger: #ff6f82;
+  --bg: #1d0508;
+  --panel: #430711;
+  --panel-strong: #5d101b;
+  --line: rgba(255, 220, 143, 0.2);
+  --text: #fff1cf;
+  --muted: #e7c999;
+  --aqua: #f5a400;
+  --coral: #ff7a1f;
+  --gold: #ffdc8f;
+  --violet: #c56a25;
+  --danger: #ff8f72;
   --radius: 8px;
   --shadow: 0 24px 70px rgba(0, 0, 0, 0.28);
 }
@@ -26,8 +26,9 @@ body {
 
 body {
   background:
-    linear-gradient(135deg, rgba(88, 215, 196, 0.08), transparent 35%),
-    linear-gradient(315deg, rgba(255, 126, 103, 0.08), transparent 28%),
+    radial-gradient(circle at 18% 8%, rgba(245, 164, 0, 0.2), transparent 28%),
+    radial-gradient(circle at 88% 12%, rgba(255, 122, 31, 0.14), transparent 24%),
+    linear-gradient(135deg, rgba(141, 18, 48, 0.22), transparent 35%),
     var(--bg);
   color: var(--text);
   font-family:
@@ -586,26 +587,6 @@ a {
   width: min(100%, 520px);
 }
 
-.auth-tabs {
-  display: grid;
-  gap: 8px;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin-bottom: 16px;
-}
-
-.auth-tabs button {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  color: var(--muted);
-  min-height: 42px;
-}
-
-.auth-tabs button.active {
-  background: rgba(228, 199, 102, 0.16);
-  color: var(--text);
-}
-
 .student-profile-form {
   display: grid;
   gap: 14px;
@@ -728,7 +709,7 @@ label {
 input,
 textarea,
 select {
-  background: #0f1411;
+  background: rgba(29, 5, 8, 0.78);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   color: var(--text);
@@ -783,9 +764,9 @@ button:focus-visible {
 }
 
 .primary-action {
-  background: var(--aqua);
+  background: linear-gradient(135deg, var(--aqua), var(--gold));
   border: 0;
-  color: #0f1411;
+  color: #1d0508;
   font-weight: 800;
   padding: 10px 14px;
 }
@@ -821,13 +802,19 @@ button:focus-visible {
 }
 
 .admin-app {
+  background:
+    radial-gradient(circle at 8% 8%, rgba(245, 164, 0, 0.18), transparent 28%),
+    radial-gradient(circle at 90% 0%, rgba(255, 122, 31, 0.14), transparent 30%),
+    linear-gradient(180deg, rgba(67, 7, 17, 0.92), var(--bg));
   display: grid;
   grid-template-columns: 260px minmax(0, 1fr);
   min-height: 100vh;
 }
 
 .sidebar {
-  background: rgba(10, 14, 12, 0.88);
+  background:
+    linear-gradient(180deg, rgba(67, 7, 17, 0.94), rgba(29, 5, 8, 0.94)),
+    rgba(67, 7, 17, 0.94);
   border-right: 1px solid var(--line);
   display: flex;
   flex-direction: column;
@@ -866,9 +853,20 @@ button:focus-visible {
 
 .nav-list button.active,
 .nav-list button:hover {
-  background: rgba(88, 215, 196, 0.1);
-  border-color: rgba(88, 215, 196, 0.22);
+  background: rgba(245, 164, 0, 0.13);
+  border-color: rgba(255, 220, 143, 0.28);
   color: var(--text);
+}
+
+.nav-list button.disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.nav-list button small {
+  color: var(--gold);
+  font-size: 0.68rem;
+  margin-left: auto;
 }
 
 .admin-identity {
@@ -930,11 +928,11 @@ button:focus-visible {
 }
 
 .metric-card.aqua {
-  background: linear-gradient(135deg, rgba(88, 215, 196, 0.22), var(--panel));
+  background: linear-gradient(135deg, rgba(245, 164, 0, 0.24), var(--panel));
 }
 
 .metric-card.coral {
-  background: linear-gradient(135deg, rgba(255, 126, 103, 0.2), var(--panel));
+  background: linear-gradient(135deg, rgba(255, 122, 31, 0.22), var(--panel));
 }
 
 .metric-card.gold {
@@ -942,7 +940,7 @@ button:focus-visible {
 }
 
 .metric-card.violet {
-  background: linear-gradient(135deg, rgba(169, 152, 255, 0.22), var(--panel));
+  background: linear-gradient(135deg, rgba(141, 18, 48, 0.48), var(--panel));
 }
 
 .metric-card.loading {
@@ -1058,6 +1056,28 @@ td[data-label="Actions"] {
   border-radius: var(--radius);
   color: var(--muted);
   padding: 22px;
+}
+
+.section-note,
+.portal-access-note {
+  background:
+    linear-gradient(135deg, rgba(245, 164, 0, 0.12), rgba(67, 7, 17, 0.72)),
+    rgba(67, 7, 17, 0.62);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 18px 60px rgba(29, 5, 8, 0.24);
+  color: var(--muted);
+  line-height: 1.55;
+  padding: 16px;
+}
+
+.portal-access-note {
+  margin-bottom: 16px;
+}
+
+.portal-access-note h2 {
+  color: var(--text);
+  margin-bottom: 8px;
 }
 
 .form-panel {

@@ -54,17 +54,10 @@ class StudentPortalService:
             raise StudentPortalError("A portal account already exists for this email.", 409)
 
         if student is None:
-            student = Student(
-                first_name=payload.first_name.strip(),
-                last_name=self._clean(payload.last_name),
-                preferred_name=self._clean(payload.preferred_name),
-                contact_email=email,
-                contact_phone=self._clean(payload.contact_phone),
-                guardian_name=self._clean(payload.guardian_name),
-                portal_enabled=True,
-                password_hash=self._password_hasher.hash(payload.password),
+            raise StudentPortalError(
+                "Portal access is only available for enrolled Natyarasa students.",
+                403,
             )
-            self._session.add(student)
         else:
             student.first_name = student.first_name or payload.first_name.strip()
             student.last_name = student.last_name or self._clean(payload.last_name)
