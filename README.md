@@ -378,6 +378,50 @@ For ngrok custom domains:
 
 Avoid pointing public DNS straight to port `3000`; put Caddy, another TLS reverse proxy, Kubernetes ingress, or a managed tunnel in front of the app.
 
+## Cloudflare Email Routing
+
+Cloudflare Email Routing should forward:
+
+```text
+info@natyarasa.co.uk
+enquiries@natyarasa.co.uk
+```
+
+to:
+
+```text
+finance.natyarasa@outlook.com
+```
+
+This repo includes a Cloudflare Email Worker at:
+
+```text
+cloudflare/email-routing/
+```
+
+Deploy it with Wrangler:
+
+```bash
+npm install --save-dev wrangler
+npx wrangler login
+npx wrangler deploy --config cloudflare/email-routing/wrangler.jsonc
+```
+
+Then configure Cloudflare dashboard:
+
+```text
+Email > Email Routing > Routes
+```
+
+Create or update these routes:
+
+```text
+info@natyarasa.co.uk       -> Send to Worker -> natyarasa-email-routing
+enquiries@natyarasa.co.uk  -> Send to Worker -> natyarasa-email-routing
+```
+
+Make sure `finance.natyarasa@outlook.com` is verified as a destination address in Cloudflare Email Routing. The Worker rejects any other accidental recipient address instead of forwarding it.
+
 ## Backend Commands
 
 Run tests:
