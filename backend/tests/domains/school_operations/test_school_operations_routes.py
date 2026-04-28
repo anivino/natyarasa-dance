@@ -1,4 +1,5 @@
 from collections.abc import Generator
+from urllib.parse import parse_qs, urlparse
 
 import pytest
 from fastapi.testclient import TestClient
@@ -406,6 +407,49 @@ def test_student_portal_registration_rejects_unknown_students(
         response.json()["detail"]["error"]["message"]
         == "Portal access is only available for enrolled Natyarasa students."
     )
+
+
+def test_admin_invite_allows_student_to_claim_portal_login(
+    client: TestClient,
+) -> None:
+    login(client)
+    student_response = client.post(
+        "/api/admin/school/students",
+        json={
+            "first_name": "Isha",
+            "contact_email": "isha-portal@example.com",
+            "contact_phone": "+447700900456",
+        },
+    )
+    student_id = student_response.json()["id"]
+    invite_response = client.post(
+        f"/api/admin/school/students/{student_id}/portal-invite",
+        json={
+            "base_url": "https://www.natyarasa.co.uk",
+            "channels": ["email", "whatsapp"],
+        },
+    )
+    token = parse_qs(urlparse(invite_response.json()["invite_url"]).query)["token"][0]
+    claim_response = client.post(
+        "/api/student/claim",
+        json={"token": token, "password": "Student@1234"},
+    )
+    login_response = client.post(
+        "/api/student/login",
+        json={"email": "isha-portal@example.com", "password": "Student@1234"},
+    )
+    reused_response = client.post(
+        "/api/student/claim",
+        json={"token": token, "password": "Another@1234"},
+    )
+
+    assert student_response.status_code == 200
+    assert invite_response.status_code == 200
+    assert invite_response.json()["created_count"] == 2
+    assert claim_response.status_code == 200
+    assert claim_response.json()["student"]["portal_enabled"] is True
+    assert login_response.status_code == 200
+    assert reused_response.status_code == 410
 
 
 def test_teachers_can_be_created_updated_listed_and_archived(

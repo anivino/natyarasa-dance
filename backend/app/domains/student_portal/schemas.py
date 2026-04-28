@@ -21,6 +21,11 @@ class StudentPortalLoginRequest(BaseModel):
     password: str = Field(min_length=1, max_length=128)
 
 
+class StudentPortalInviteClaimRequest(BaseModel):
+    token: str = Field(min_length=20, max_length=300)
+    password: str = Field(min_length=8, max_length=128)
+
+
 class StudentPortalProfileUpdateRequest(BaseModel):
     first_name: str | None = Field(default=None, min_length=1, max_length=120)
     last_name: str | None = Field(default=None, max_length=120)

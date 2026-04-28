@@ -1,8 +1,10 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+from urllib.parse import urlencode
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from backend.app.domains.auth.security import SessionTokenGenerator
 from backend.app.domains.school_operations.errors import (
     ArchivedReferenceError,
     DuplicateDanceOptionError,
@@ -22,6 +24,7 @@ from backend.app.domains.school_operations.models import (
     RegistrationRecord,
     Student,
     StudentAssignment,
+    StudentPortalInvite,
     Teacher,
 )
 from backend.app.domains.school_operations.repository import (
@@ -57,6 +60,7 @@ from backend.app.domains.school_operations.schemas import (
     RegistrationCreateRequest,
     StudentAssignmentCreateRequest,
     StudentCreateRequest,
+    StudentPortalInviteCreateRequest,
     StudentUpdateRequest,
     TeacherCreateRequest,
     TeacherUpdateRequest,
@@ -78,6 +82,7 @@ class SchoolOperationsService:
         self._reminders = CommunicationReminderRepository(session)
         self._assignments = StudentAssignmentRepository(session)
         self._registrations = RegistrationRecordRepository(session)
+        self._token_generator = SessionTokenGenerator()
 
     def list_programs(self, active_only: bool = True) -> list[Program]:
         return self._programs.list(active_only=active_only)
@@ -358,6 +363,43 @@ class SchoolOperationsService:
         )
         self._session.commit()
         return reminders, skipped_count
+
+    def create_student_portal_invite(
+        self, student_id: str, payload: StudentPortalInviteCreateRequest
+    ) -> tuple[str, datetime, list[CommunicationReminder], int]:
+        student = self._require_active_student(student_id)
+        if not student.contact_email and not student.contact_phone:
+            raise SchoolValidationError(
+                "Student requires an email or phone before portal invite can be sent."
+            )
+
+        now = self._now()
+        issued_token = self._token_generator.issue()
+        expires_at = now + timedelta(days=payload.expires_in_days)
+        invite = StudentPortalInvite(
+            student_id=student.id,
+            token_hash=issued_token.token_hash,
+            expires_at=expires_at,
+        )
+        self._session.add(invite)
+        self._session.flush()
+
+        base_url = payload.base_url.rstrip("/")
+        invite_url = f"{base_url}/student/claim?{urlencode({'token': issued_token.raw})}"
+        message = (
+            "Your Natyarasa student portal is ready. "
+            f"Use this secure one-time link to create your password: {invite_url}\n\n"
+            "This invite expires automatically. If the link has expired, please contact Natyarasa."
+        )
+        reminders, skipped_count = self._create_student_notification_outbox(
+            students=[student],
+            channels=payload.channels,
+            subject="Natyarasa student portal invite",
+            message=message,
+            scheduled_for=None,
+        )
+        self._session.commit()
+        return invite_url, expires_at, reminders, skipped_count
 
     def assign_student(
         self, student_id: str, payload: StudentAssignmentCreateRequest

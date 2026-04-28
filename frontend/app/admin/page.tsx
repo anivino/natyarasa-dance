@@ -420,6 +420,27 @@ function Dashboard(props: {
 }
 
 function StudentsScreen(props: CommonScreenProps) {
+  async function issuePortalInvite(student: Student) {
+    props.setMessage("");
+    try {
+      const response = await apiPost<{
+        created_count: number;
+        invite_url: string;
+        skipped_count: number;
+      }>(`/admin/school/students/${student.id}/portal-invite`, {
+        base_url: window.location.origin,
+        channels: ["email", "whatsapp"],
+        expires_in_days: 14,
+      });
+      await props.onChange();
+      props.setMessage(
+        `Portal invite created with ${response.created_count} notification(s). ${response.skipped_count} student(s) had no contact channel.`,
+      );
+    } catch (caught) {
+      props.setMessage(getApiErrorMessage(caught));
+    }
+  }
+
   const fields = [
     { name: "first_name", label: "First name", required: true },
     { name: "last_name", label: "Last name" },
@@ -440,6 +461,18 @@ function StudentsScreen(props: CommonScreenProps) {
       records={props.students}
       title="Students"
       updatePath={(id) => `/admin/school/students/${id}`}
+      extraAction={(student) =>
+        student.status === "active" ? (
+          <button
+            className="icon-text-action"
+            onClick={() => void issuePortalInvite(student)}
+            type="button"
+          >
+            <Send size={15} />
+            Invite
+          </button>
+        ) : null
+      }
       {...props}
     />
   );
@@ -1341,8 +1374,9 @@ type FieldConfig = {
 function CrudScreen<T extends { id: string; status?: string }>(
   props: CommonScreenProps & {
     archivePath?: (id: string) => string;
-    columns: [string, (record: T) => string][];
+    columns: [string, (record: T) => ReactNode][];
     createPath: string;
+    extraAction?: (record: T) => ReactNode;
     fields: FieldConfig[];
     records: T[];
     title: string;
@@ -1407,6 +1441,7 @@ function CrudScreen<T extends { id: string; status?: string }>(
           archive={props.archivePath ? archive : undefined}
           columns={props.columns}
           edit={props.updatePath ? edit : undefined}
+          extraAction={props.extraAction}
           records={props.records}
         />
       </div>
@@ -1477,6 +1512,7 @@ function ResponsiveTable<T extends { id: string; status?: string }>(props: {
   archive?: (id: string) => Promise<void>;
   columns: [string, (record: T) => ReactNode][];
   edit?: (record: T) => void;
+  extraAction?: (record: T) => ReactNode;
   records: T[];
 }) {
   if (props.records.length === 0) {
@@ -1490,7 +1526,7 @@ function ResponsiveTable<T extends { id: string; status?: string }>(props: {
             {props.columns.map(([label]) => (
               <th key={label}>{label}</th>
             ))}
-            {props.archive || props.edit ? <th>Actions</th> : null}
+            {props.archive || props.edit || props.extraAction ? <th>Actions</th> : null}
           </tr>
         </thead>
         <tbody>
@@ -1501,8 +1537,9 @@ function ResponsiveTable<T extends { id: string; status?: string }>(props: {
                   {render(record)}
                 </td>
               ))}
-              {props.archive || props.edit ? (
+              {props.archive || props.edit || props.extraAction ? (
                 <td data-label="Actions">
+                  {props.extraAction ? props.extraAction(record) : null}
                   {props.edit ? (
                     <button
                       className="icon-text-action"

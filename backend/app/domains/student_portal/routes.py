@@ -9,6 +9,7 @@ from backend.app.domains.auth.errors import AuthError
 from backend.app.domains.student_portal.schemas import (
     OkResponse,
     StudentPortalAttendanceResponse,
+    StudentPortalInviteClaimRequest,
     StudentPortalLoginRequest,
     StudentPortalPaymentsResponse,
     StudentPortalProfileUpdateRequest,
@@ -93,6 +94,24 @@ def login(
 ) -> StudentPortalResponse:
     try:
         student, raw_token, expires_at = service.login(payload.email, payload.password)
+    except (AuthError, StudentPortalError) as error:
+        raise portal_http_exception(error) from error
+    set_student_cookie(response, settings, raw_token, expires_at)
+    return StudentPortalResponse(student=student)
+
+
+@router.post("/claim", response_model=StudentPortalResponse)
+def claim_invite(
+    payload: StudentPortalInviteClaimRequest,
+    response: Response,
+    service: StudentPortal,
+    settings: SettingsDep,
+) -> StudentPortalResponse:
+    try:
+        student, raw_token, expires_at = service.claim_invite(
+            payload.token,
+            payload.password,
+        )
     except (AuthError, StudentPortalError) as error:
         raise portal_http_exception(error) from error
     set_student_cookie(response, settings, raw_token, expires_at)

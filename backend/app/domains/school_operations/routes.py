@@ -46,6 +46,8 @@ from backend.app.domains.school_operations.schemas import (
     StudentAssignmentResponse,
     StudentCreateRequest,
     StudentListResponse,
+    StudentPortalInviteCreateRequest,
+    StudentPortalInviteCreatedResponse,
     StudentResponse,
     StudentUpdateRequest,
     TeacherCreateRequest,
@@ -294,6 +296,32 @@ def archive_student(
         return StudentResponse.model_validate(service.archive_student(student_id))
     except SchoolOperationsError as error:
         raise school_http_exception(error) from error
+
+
+@router.post(
+    "/students/{student_id}/portal-invite",
+    response_model=StudentPortalInviteCreatedResponse,
+)
+def create_student_portal_invite(
+    student_id: str,
+    payload: StudentPortalInviteCreateRequest,
+    current_admin: CurrentAdmin,
+    service: SchoolService,
+) -> StudentPortalInviteCreatedResponse:
+    _ = current_admin
+    try:
+        invite_url, expires_at, reminders, skipped_count = (
+            service.create_student_portal_invite(student_id, payload)
+        )
+    except SchoolOperationsError as error:
+        raise school_http_exception(error) from error
+    return StudentPortalInviteCreatedResponse(
+        invite_url=invite_url,
+        expires_at=expires_at,
+        reminders=reminders,
+        created_count=len(reminders),
+        skipped_count=skipped_count,
+    )
 
 
 @router.get("/attendance", response_model=AttendanceRecordListResponse)

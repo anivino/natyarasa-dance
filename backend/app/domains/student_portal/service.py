@@ -15,6 +15,7 @@ from backend.app.domains.school_operations.models import (
     ACTIVE_STATUS,
     AttendanceRecord,
     Student,
+    StudentPortalInvite,
     StudentSession,
 )
 from backend.app.domains.student_portal.schemas import (
@@ -89,6 +90,32 @@ class StudentPortalService:
         ):
             raise InvalidCredentialsError()
 
+        raw_token, expires_at = self._create_session(student)
+        self._session.commit()
+        return student, raw_token, expires_at
+
+    def claim_invite(self, token: str, password: str) -> tuple[Student, str, datetime]:
+        now = datetime.now(UTC)
+        invite = self._session.scalar(
+            select(StudentPortalInvite)
+            .where(StudentPortalInvite.token_hash == hash_session_token(token))
+            .options(selectinload(StudentPortalInvite.student))
+        )
+        if invite is None or not invite.is_valid_at(now):
+            raise StudentPortalError(
+                "This portal invite is invalid or has expired.",
+                410,
+            )
+
+        student = invite.student
+        if student.status != ACTIVE_STATUS:
+            raise StudentPortalError("This student account is not active.", 403)
+
+        student.portal_enabled = True
+        student.password_hash = self._password_hasher.hash(password)
+        invite.claimed_at = now
+        self._session.add(invite)
+        self._session.add(student)
         raw_token, expires_at = self._create_session(student)
         self._session.commit()
         return student, raw_token, expires_at

@@ -172,6 +172,10 @@ class Student(Base):
         back_populates="student",
         cascade="all, delete-orphan",
     )
+    portal_invites: Mapped[list["StudentPortalInvite"]] = relationship(
+        back_populates="student",
+        cascade="all, delete-orphan",
+    )
     attendance_records: Mapped[list["AttendanceRecord"]] = relationship(
         back_populates="student",
         cascade="all, delete-orphan",
@@ -207,6 +211,36 @@ class StudentSession(Base):
 
             expires_at = expires_at.replace(tzinfo=UTC)
         return self.revoked_at is None and expires_at > at
+
+
+class StudentPortalInvite(Base):
+    __tablename__ = "student_portal_invites"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    student_id: Mapped[str] = mapped_column(
+        ForeignKey("students.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    token_hash: Mapped[str] = mapped_column(String(128), unique=True, index=True, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), index=True, nullable=False
+    )
+    claimed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+    student: Mapped[Student] = relationship(back_populates="portal_invites")
+
+    def is_valid_at(self, at: datetime) -> bool:
+        expires_at = self.expires_at
+        if expires_at.tzinfo is None:
+            from datetime import UTC
+
+            expires_at = expires_at.replace(tzinfo=UTC)
+        return self.claimed_at is None and self.revoked_at is None and expires_at > at
 
 
 class AttendanceRecord(Base):

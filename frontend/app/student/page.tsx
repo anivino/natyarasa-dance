@@ -22,6 +22,7 @@ import {
 } from "@/lib/api";
 
 export default function StudentPortalPage() {
+  const [claimToken, setClaimToken] = useState("");
   const [student, setStudent] = useState<StudentPortalProfile | null>(null);
   const [payments, setPayments] = useState<StudentPortalPayments | null>(null);
   const [attendance, setAttendance] = useState<StudentPortalAttendance | null>(null);
@@ -31,6 +32,8 @@ export default function StudentPortalPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setClaimToken(params.get("token") ?? "");
     loadPortal();
   }, []);
 
@@ -69,6 +72,32 @@ export default function StudentPortalPage() {
       setPayments(paymentData);
       const attendanceData = await apiGet<StudentPortalAttendance>("/student/attendance");
       setAttendance(attendanceData);
+      event.currentTarget.reset();
+    } catch (caught) {
+      setError(getApiErrorMessage(caught));
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function claimInvite(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setMessage("");
+    setIsSubmitting(true);
+    const payload = Object.fromEntries(new FormData(event.currentTarget).entries());
+    try {
+      const profile = await apiPost<{ student: StudentPortalProfile }>(
+        "/student/claim",
+        { ...payload, token: claimToken },
+      );
+      setStudent(profile.student);
+      const paymentData = await apiGet<StudentPortalPayments>("/student/payments");
+      setPayments(paymentData);
+      const attendanceData = await apiGet<StudentPortalAttendance>("/student/attendance");
+      setAttendance(attendanceData);
+      setClaimToken("");
+      window.history.replaceState({}, "", "/student");
       event.currentTarget.reset();
     } catch (caught) {
       setError(getApiErrorMessage(caught));
@@ -269,6 +298,28 @@ export default function StudentPortalPage() {
               </div>
             </section>
           </div>
+        ) : claimToken ? (
+          <section className="student-portal-panel auth-panel">
+            <div className="portal-access-note">
+              <p className="eyebrow">Invite-only access</p>
+              <h2>Create your student portal password</h2>
+              <p>
+                This secure invite is only for an enrolled Natyarasa student. Set a
+                password to activate your portal access.
+              </p>
+            </div>
+            <form className="form-stack" onSubmit={claimInvite}>
+              <label>
+                <span>New password</span>
+                <input name="password" required type="password" minLength={8} />
+              </label>
+              {error ? <div className="alert error">{error}</div> : null}
+              <button className="primary-action" disabled={isSubmitting} type="submit">
+                <LogIn size={16} />
+                {isSubmitting ? "Please wait" : "Activate portal"}
+              </button>
+            </form>
+          </section>
         ) : (
           <section className="student-portal-panel auth-panel">
             <div className="portal-access-note">

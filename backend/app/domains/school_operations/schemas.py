@@ -228,6 +228,11 @@ class AnnouncementCreateRequest(CommunicationChannelRequest):
         return self
 
 
+class StudentPortalInviteCreateRequest(CommunicationChannelRequest):
+    base_url: str = Field(default="https://www.natyarasa.co.uk", max_length=500)
+    expires_in_days: int = Field(default=14, ge=1, le=90)
+
+
 class RegistrationCreateRequest(BaseModel):
     student: StudentBase
     requested_program_id: str | None = None
@@ -502,6 +507,14 @@ class CommunicationReminderListResponse(BaseModel):
 
 
 class CommunicationReminderCreatedResponse(BaseModel):
+    reminders: list[CommunicationReminderResponse]
+    created_count: int
+    skipped_count: int
+
+
+class StudentPortalInviteCreatedResponse(BaseModel):
+    invite_url: str
+    expires_at: datetime
     reminders: list[CommunicationReminderResponse]
     created_count: int
     skipped_count: int
