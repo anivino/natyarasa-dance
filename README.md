@@ -380,17 +380,16 @@ Avoid pointing public DNS straight to port `3000`; put Caddy, another TLS revers
 
 ## Cloudflare Email Routing
 
-Cloudflare Email Routing should forward:
+Cloudflare Email Routing should process:
 
 ```text
 info@natyarasa.co.uk
-enquiries@natyarasa.co.uk
 ```
 
-to:
+and send the notification through the Cloudflare Email Service binding to:
 
 ```text
-finance.natyarasa@outlook.com
+enquiries.natyarasa@outlook.com
 ```
 
 This repo includes a Cloudflare Email Worker at:
@@ -413,14 +412,13 @@ Then configure Cloudflare dashboard:
 Email > Email Routing > Routes
 ```
 
-Create or update these routes:
+Create or update this route:
 
 ```text
-info@natyarasa.co.uk       -> Send to Worker -> natyarasa-email-routing
-enquiries@natyarasa.co.uk  -> Send to Worker -> natyarasa-email-routing
+info@natyarasa.co.uk -> Send to Worker -> natyarasa-email-routing
 ```
 
-Make sure `finance.natyarasa@outlook.com` is verified as a destination address in Cloudflare Email Routing. The Worker rejects any other accidental recipient address instead of forwarding it.
+Make sure `enquiries.natyarasa@outlook.com` is verified as a destination address in Cloudflare Email Routing. The Worker rejects any other accidental recipient address instead of sending it.
 
 ## Backend Commands
 

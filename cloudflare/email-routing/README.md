@@ -1,13 +1,12 @@
 # Natyarasa Cloudflare Email Routing Worker
 
-This Worker forwards incoming email for:
+This Worker handles incoming email for:
 
 - `info@natyarasa.co.uk`
-- `enquiries@natyarasa.co.uk`
 
-to:
+and sends a notification email through the Cloudflare Email Service binding to:
 
-- `finance.natyarasa@outlook.com`
+- `enquiries.natyarasa@outlook.com`
 
 No Cloudflare tokens, account IDs, or mailbox credentials are stored in this repository.
 
@@ -37,14 +36,13 @@ npx wrangler deploy --config cloudflare/email-routing/wrangler.jsonc
 Email > Email Routing > Routes
 ```
 
-5. Create or update custom addresses:
+5. Create or update the custom address route:
 
 ```text
-info@natyarasa.co.uk       -> Send to Worker -> natyarasa-email-routing
-enquiries@natyarasa.co.uk  -> Send to Worker -> natyarasa-email-routing
+info@natyarasa.co.uk -> Send to Worker -> natyarasa-email-routing
 ```
 
-6. Make sure `finance.natyarasa@outlook.com` is added and verified as a destination address in Cloudflare Email Routing.
+6. Make sure `enquiries.natyarasa@outlook.com` is added and verified as a destination address in Cloudflare Email Routing.
 
 ## Verify
 
@@ -52,13 +50,12 @@ Send test emails to:
 
 ```text
 info@natyarasa.co.uk
-enquiries@natyarasa.co.uk
 ```
 
-Both should arrive at:
+It should arrive at:
 
 ```text
-finance.natyarasa@outlook.com
+enquiries.natyarasa@outlook.com
 ```
 
 If a route is accidentally connected to this Worker for another address, the Worker rejects the message instead of forwarding it.

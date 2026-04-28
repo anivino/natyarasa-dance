@@ -2,5 +2,13 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "natyarasa-email-routing",
   "main": "index.ts",
-  "compatibility_date": "2026-04-28"
+  "compatibility_date": "2026-04-28",
+  "observability": {
+    "enabled": true
+  },
+  "send_email": [
+    {
+      "name": "SEND_EMAIL"
+    }
+  ]
 }
