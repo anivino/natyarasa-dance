@@ -206,7 +206,11 @@ the video is Public or Unlisted on YouTube. A private video shows visitors a gre
 and a dead link.
 
 Everything in `frontend/public/` is served to anyone who knows the address, whether or not a
-page links to it. Keep only photos that are meant to be published in that folder.
+page links to it. Keep only photos that are meant to be published in that folder. Camera
+originals and photos still to choose from live in `photo-originals/` at the top of the
+repository, which is never served and is left out of the Docker images. To publish one, save a
+web-sized copy into `frontend/public/images/` or `frontend/public/performances/`. `npm test`
+fails if an image over 2 MB is placed in `frontend/public/`.
 
 ## Privacy, Cookies and UK Compliance
 

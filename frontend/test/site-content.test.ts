@@ -1,4 +1,4 @@
-import { existsSync, statSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { siteContent } from "@/lib/site-content";
@@ -56,5 +56,16 @@ describe("photographs", () => {
       expect(width).toBeLessThanOrEqual(3000);
       expect(statSync(file).size).toBeLessThan(1_000_000);
     }
+  });
+});
+
+describe("public folder", () => {
+  // Everything under public/ can be downloaded by anyone who knows the address, linked or not.
+  it("holds no camera originals, only web-sized images", () => {
+    const tooLarge = (readdirSync(publicDir, { recursive: true }) as string[])
+      .filter((file) => /\.(jpe?g|png|webp)$/i.test(file))
+      .filter((file) => statSync(path.join(publicDir, file)).size > 2_000_000);
+
+    expect(tooLarge).toEqual([]);
   });
 });
