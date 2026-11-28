@@ -15,7 +15,7 @@ export function SiteFooter({ homeHref = "/" }: SiteFooterProps) {
       <SiteLogo />
       <span>
         <strong>{schoolName}</strong>
-        <small>Classicial Indian Dance Academy</small>
+        <small>Classical Indian Dance Academy</small>
       </span>
     </>
   );

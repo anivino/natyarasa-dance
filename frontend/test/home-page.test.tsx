@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { metadata } from "@/app/layout";
 import HomePage from "@/app/page";
 
 describe("home page legal information", () => {
@@ -29,5 +30,17 @@ describe("home page legal information", () => {
       "href",
       "/privacy",
     );
+  });
+});
+
+describe("school tagline", () => {
+  it("spells \"Classical\" correctly on the page and in the search description", () => {
+    render(<HomePage />);
+    const text = document.body.textContent ?? "";
+
+    expect(text).not.toMatch(/Classicial/);
+    expect(text).toContain("Classical Indian Dance Academy by Anisha Sundaram");
+    expect(within(screen.getByRole("contentinfo")).getByText("Classical Indian Dance Academy")).toBeInTheDocument();
+    expect(metadata.description).toMatch(/^Classical Indian Dance Academy/);
   });
 });

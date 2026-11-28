@@ -18,15 +18,16 @@ export const siteContent = {
   schoolName: "Natyarasa School Of Arts",
   teacherName: "Anisha Sundaram",
   heroTitle: "Natyarasa School Of Arts",
-  heroSubtitle: "Classicial Indian Dance Academy by Anisha Sundaram",
+  heroSubtitle: "Classical Indian Dance Academy by Anisha Sundaram",
   heroDescription:
     "Natyarasa nurtures Bharatanatyam and Kathak students through discipline, artistry, tradition, and performance excellence. Every class is designed to build strong technique, cultural understanding, expressive confidence, and the grace required for the stage.",
   bannerImage: {
     alt: "Natyarasa School Of Arts banner colour reference",
     src: "/images/Website color tone.jpeg",
   },
-  // Web-sized copies (2400px wide) of SAI_2575.JPG and 350A6661.JPG. The 6720px camera
-  // originals took the server about eight seconds to resize, so the photos appeared late.
+  // Web-sized copies (2400px wide) of SAI_2575.JPG and 350A6661.JPG from photo-originals/.
+  // The 6720px camera originals took the server about eight seconds to resize, so the photos
+  // appeared late.
   heroImage: {
     alt: "Anisha Sundaram performing Indian classical dance",
     src: "/images/hero-anisha-sundaram.jpg",
