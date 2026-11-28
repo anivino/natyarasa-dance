@@ -20,8 +20,8 @@ describe("static image loader", () => {
     );
   });
 
-  it("leaves files that are not resized (the SVG logo, external images) untouched", () => {
-    expect(staticImageLoader({ src: "/logo.svg", width: 128 })).toBe("/logo.svg");
+  it("leaves files that are not resized (SVG files, external images) untouched", () => {
+    expect(staticImageLoader({ src: "/mark.svg", width: 128 })).toBe("/mark.svg");
     expect(
       staticImageLoader({ src: "https://img.youtube.com/vi/abc/hqdefault.jpg", width: 640 }),
     ).toBe("https://img.youtube.com/vi/abc/hqdefault.jpg");

@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { metadata } from "@/app/layout";
 import HomePage from "@/app/page";
+import { SiteLogo } from "@/components/site-logo";
 
 describe("home page legal information", () => {
   it("links to the privacy notice and cookie information from the footer", () => {
@@ -42,5 +43,14 @@ describe("school tagline", () => {
     expect(text).toContain("Classical Indian Dance Academy by Anisha Sundaram");
     expect(within(screen.getByRole("contentinfo")).getByText("Classical Indian Dance Academy")).toBeInTheDocument();
     expect(metadata.description).toMatch(/^Classical Indian Dance Academy/);
+  });
+});
+
+describe("logo", () => {
+  it("shows the dancer mark from its own file, as decoration beside the written name", () => {
+    const { container } = render(<SiteLogo />);
+
+    expect(container.querySelector("img")).toHaveAttribute("src", "/logo.png");
+    expect(container.firstElementChild).toHaveAttribute("aria-hidden", "true");
   });
 });
