@@ -3,8 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "images": "node scripts/generate-images.mjs",
+    "predev": "npm run images",
     "dev": "next dev",
     "start": "next start",
+    "prebuild": "npm run images",
     "build": "next build",
     "lint": "next lint",
     "test": "vitest run",

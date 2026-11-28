@@ -1,0 +1,7 @@
+{
+  "deviceSizes": [640, 828, 1200, 1920, 2400],
+  "imageSizes": [128, 256, 384],
+  "sourceDirs": ["images", "performances"],
+  "outputDir": "generated",
+  "jpegQuality": 75
+}

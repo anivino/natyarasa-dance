@@ -25,6 +25,7 @@ backend/.env.*
 # Build and runtime output
 .next/
 frontend/.next/
+frontend/public/generated/
 dist/
 build/
 coverage/

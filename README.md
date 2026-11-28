@@ -196,6 +196,17 @@ Recommended image sizes:
 - Gallery and performance images: about `1600` pixels on the long edge.
 - Use `.jpg` for photos or `.webp` if available.
 
+Photos are resized once, at build time, not on request. `npm run build` and `npm run dev`
+first run `npm run images` (`frontend/scripts/generate-images.mjs`), which writes every photo in
+`public/images/` and `public/performances/` at eight widths to `public/generated/`. That folder
+is build output: it is git-ignored and recreated inside the Docker image. The widths are set
+in `frontend/lib/image-config.json`. After adding or replacing a photo, rebuild the frontend.
+
+Do not switch `images.loader` in `frontend/next.config.js` back to the default on Next.js 14.
+Its on-request optimiser (`/_next/image`) has a bug: if a browser abandons a request while a
+size is being generated for the first time, that size hangs for every later visitor until the
+server restarts.
+
 Every `gallery` and `performancePhotos` entry needs the file's real `width` and `height`. The
 page shapes each photo frame from them so group photos are shown whole. `npm test` fails if a
 value does not match the file.
