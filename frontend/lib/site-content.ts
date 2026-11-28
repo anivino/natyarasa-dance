@@ -1,5 +1,18 @@
-const imageBase = "/images/website pictures to choose from";
 const performanceBase = "/performances";
+
+// Every featured video is described by its YouTube ID so the link and the thumbnail can never
+// point at different videos. Use the public ID (the part after "watch?v="), not a YouTube
+// Studio address: Studio links only open for the channel owner. The video must be Public or
+// Unlisted on YouTube, otherwise visitors get a grey placeholder and a dead link.
+function youtubeVideo(id: string, title: string, description: string) {
+  return {
+    id,
+    title,
+    description,
+    thumbnail: `https://img.youtube.com/vi/${id}/hqdefault.jpg`,
+    url: `https://www.youtube.com/watch?v=${id}`,
+  };
+}
 
 export const siteContent = {
   schoolName: "Natyarasa School Of Arts",
@@ -12,13 +25,15 @@ export const siteContent = {
     alt: "Natyarasa School Of Arts banner colour reference",
     src: "/images/Website color tone.jpeg",
   },
+  // Web-sized copies (2400px wide) of SAI_2575.JPG and 350A6661.JPG. The 6720px camera
+  // originals took the server about eight seconds to resize, so the photos appeared late.
   heroImage: {
     alt: "Anisha Sundaram performing Indian classical dance",
-    src: `${imageBase}/SAI_2575.JPG`,
+    src: "/images/hero-anisha-sundaram.jpg",
   },
   aboutImage: {
     alt: "Anisha Sundaram in classical dance performance",
-    src: `${imageBase}/350A6661.JPG`,
+    src: "/images/about-anisha-sundaram.jpg",
   },
   highlights: [
     ["25+", "years as an Indian classical dancer"],
@@ -72,93 +87,91 @@ export const siteContent = {
   ],
   holidays: ["Diwali", "Christmas", "Easter", "Summer holiday"],
   feeNote: "Fee structure shall be shared on request. Please contact us.",
+  // width/height are each file's real pixel size. The gallery shapes every card from them so
+  // group photos are shown whole instead of being cropped to a fixed frame.
   gallery: [
     {
       title: "Classical Stage Presence",
       image: `${performanceBase}/performances-1.jpeg`,
       alt: "Classical dance stage performance",
+      width: 1600,
+      height: 1200,
     },
     {
       title: "Bharatanatyam Repertoire",
       image: `${performanceBase}/performance 2.jpeg`,
       alt: "Bharatanatyam performer in costume",
+      width: 1600,
+      height: 1204,
     },
     {
       title: "Student Performance Culture",
       image: `${performanceBase}/3.jpeg`,
       alt: "Indian classical dance performance moment",
+      width: 1600,
+      height: 1205,
     },
     {
       title: "Expression And Rhythm",
       image: `${performanceBase}/4.jpeg`,
       alt: "Expressive classical dance performance",
+      width: 1600,
+      height: 657,
     },
     {
       title: "Natyarasa Performances",
       image: `${performanceBase}/5.jpeg`,
       alt: "Natyarasa students performing on stage",
+      width: 1600,
+      height: 1371,
     },
     {
       title: "Stage Memories",
       image: `${performanceBase}/6.jpeg`,
       alt: "Student performance photography",
+      width: 1600,
+      height: 900,
     },
   ],
+  // Two earlier entries (RSfaGZ9jQnM "Performance Highlight" and rhT2WGcXHNg "Natyarasa Video")
+  // were removed on 28 Nov 2026 because both videos are private on YouTube. Add them back with
+  // youtubeVideo(...) once they are set to Public or Unlisted.
   videos: [
-    {
-      title: "Bharatanatyam Performance",
-      description: "Watch Natyarasa performance and repertoire highlights.",
-      thumbnail: "https://img.youtube.com/vi/gXYY8JE3K7I/hqdefault.jpg",
-      url: "https://www.youtube.com/watch?v=gXYY8JE3K7I",
-    },
-    {
-      title: "Kathak And Rhythm",
-      description: "Rhythm, footwork, and expressive classical training.",
-      thumbnail: "https://img.youtube.com/vi/ACaVFyISfnM/hqdefault.jpg",
-      url: "https://www.youtube.com/watch?v=ACaVFyISfnM",
-    },
-    {
-      title: "Student Showcase",
-      description: "A stage showcase from the Natyarasa performance archive.",
-      thumbnail: "https://img.youtube.com/vi/154An571eKk/hqdefault.jpg",
-      url: "https://youtu.be/154An571eKk",
-    },
-    {
-      title: "Classical Dance Feature",
-      description: "A featured Natyarasa video from the YouTube collection.",
-      thumbnail: "https://img.youtube.com/vi/8_DVxtAPmbY/hqdefault.jpg",
-      url: "https://youtu.be/8_DVxtAPmbY",
-    },
-    {
-      title: "Performance Highlight",
-      description: "A selected performance recording for students and families.",
-      thumbnail: "https://img.youtube.com/vi/RSfaGZ9jQnM/hqdefault.jpg",
-      url: "https://www.youtube.com/watch?v=RSfaGZ9jQnM",
-    },
-    {
-      title: "Studio Video",
-      description: "A managed YouTube Studio video link supplied by the school.",
-      thumbnail: `${performanceBase}/7.jpeg`,
-      url: "https://studio.youtube.com/video/RV2UyapUcz0/edit",
-    },
-    {
-      title: "Stage Presentation",
-      description: "Classical dance presentation and performance practice.",
-      thumbnail: "https://img.youtube.com/vi/A6lE5f4Ao3U/hqdefault.jpg",
-      url: "https://www.youtube.com/watch?v=A6lE5f4Ao3U",
-    },
-    {
-      title: "Natyarasa Video",
-      description: "A selected video from the school performance collection.",
-      thumbnail: "https://img.youtube.com/vi/rhT2WGcXHNg/hqdefault.jpg",
-      url: "https://www.youtube.com/watch?v=rhT2WGcXHNg",
-    },
-    {
-      title: "Performance Archive",
-      description: "A recorded performance from Natyarasa School Of Arts.",
-      thumbnail: "https://img.youtube.com/vi/fP6NOoMMYKE/hqdefault.jpg",
-      url: "https://www.youtube.com/watch?v=fP6NOoMMYKE",
-    },
+    youtubeVideo(
+      "gXYY8JE3K7I",
+      "Bharatanatyam Performance",
+      "Watch Natyarasa performance and repertoire highlights.",
+    ),
+    youtubeVideo(
+      "ACaVFyISfnM",
+      "Kathak And Rhythm",
+      "Rhythm, footwork, and expressive classical training.",
+    ),
+    youtubeVideo(
+      "154An571eKk",
+      "Student Showcase",
+      "A stage showcase from the Natyarasa performance archive.",
+    ),
+    youtubeVideo(
+      "8_DVxtAPmbY",
+      "Classical Dance Feature",
+      "A featured Natyarasa video from the YouTube collection.",
+    ),
+    youtubeVideo(
+      "RV2UyapUcz0",
+      "Pranavalaya Dance Video",
+      "A Natyarasa dance video set to the song Pranavalaya.",
+    ),
+    youtubeVideo(
+      "A6lE5f4Ao3U",
+      "Stage Presentation",
+      "Classical dance presentation and performance practice.",
+    ),
+    youtubeVideo(
+      "fP6NOoMMYKE",
+      "Performance Archive",
+      "A recorded performance from Natyarasa School Of Arts.",
+    ),
   ],
   recognitions: [
     "Student stage performances across cultural and community programmes",
@@ -172,36 +185,50 @@ export const siteContent = {
       title: "Performance Moment",
       image: `${performanceBase}/PHOTO-2026-04-27-11-04-40.jpg`,
       alt: "Natyarasa performance photograph",
+      width: 1600,
+      height: 1067,
     },
     {
       title: "Stage Presentation",
       image: `${performanceBase}/PHOTO-2026-04-27-11-02-24.jpg`,
       alt: "Natyarasa stage presentation photograph",
+      width: 1600,
+      height: 1067,
     },
     {
       title: "Classical Showcase",
       image: `${performanceBase}/PHOTO-2026-04-27-11-01-39.jpg`,
       alt: "Natyarasa classical dance showcase",
+      width: 1600,
+      height: 1067,
     },
     {
       title: "Student Performance",
       image: `${performanceBase}/PHOTO-2026-04-27-11-02-43.jpg`,
       alt: "Natyarasa student performance",
+      width: 1600,
+      height: 1067,
     },
     {
       title: "Performance Archive",
       image: `${performanceBase}/PHOTO-2026-04-27-11-03-05.jpg`,
       alt: "Natyarasa performance archive photograph",
+      width: 1066,
+      height: 1600,
     },
     {
       title: "Stage Memory",
       image: `${performanceBase}/PHOTO-2026-04-27-11-03-20.jpg`,
       alt: "Natyarasa stage memory photograph",
+      width: 1200,
+      height: 1600,
     },
     {
       title: "Performance Gallery",
       image: `${performanceBase}/8.jpeg`,
       alt: "Natyarasa performance gallery photograph",
+      width: 1067,
+      height: 1600,
     },
   ],
   faqs: [
@@ -241,6 +268,21 @@ export const siteContent = {
         "Yes. Training includes performance discipline, stage presentation, repertoire refinement, and preparation for school and cultural programmes.",
     },
   ],
+  // Shown in the footer, the privacy notice (/privacy) and the cookie page (/cookies).
+  legal: {
+    // The organisation responsible for personal data (the "controller").
+    controllerName: "Natyarasa School Of Arts",
+    // Postal address of the business. UK law (Electronic Commerce Regulations 2002, reg. 6)
+    // requires a geographic address on a business website. The line stays hidden while this
+    // is empty, so fill it in before relying on the site for compliance.
+    postalAddress: "",
+    // ICO data protection registration number, if the school is registered. Hidden while empty.
+    icoRegistrationNumber: "",
+    // How long enquiry details are kept after the last contact when the person does not enrol.
+    // The privacy notice promises this, so enquiries older than this must really be deleted.
+    enquiryRetentionMonths: 12,
+    lastUpdated: "28 November 2026",
+  },
   contact: {
     email: "info@natyarasa.co.uk",
     location: "United Kingdom",

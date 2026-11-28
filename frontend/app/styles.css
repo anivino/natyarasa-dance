@@ -1287,6 +1287,9 @@ html {
   --nsa-line: rgba(255, 220, 143, 0.24);
   --nsa-glass: rgba(67, 7, 17, 0.62);
   --nsa-shadow: 0 28px 90px rgba(29, 5, 8, 0.48);
+  /* Used by the gallery marquee. --nsa-page-pad was referenced but never defined, which
+     silently dropped the marquee's padding and let it clip the top and bottom of every card. */
+  --nsa-page-pad: 24px;
   background:
     radial-gradient(circle at 18% 8%, rgba(245, 164, 0, 0.18), transparent 32%),
     radial-gradient(circle at 88% 18%, rgba(141, 18, 48, 0.28), transparent 30%),
@@ -1785,30 +1788,28 @@ html {
 }
 
 .nsa-gallery-marquee {
+  --nsa-marquee-fade: min(9vw, 96px);
   margin-inline: calc(var(--nsa-page-pad) * -1);
+  /* Cards fade out at both ends. A mask is used instead of a coloured overlay because the
+     page behind the marquee is a gradient, so no single colour matches it. */
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 var(--nsa-marquee-fade),
+    #000 calc(100% - var(--nsa-marquee-fade)),
+    transparent
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 var(--nsa-marquee-fade),
+    #000 calc(100% - var(--nsa-marquee-fade)),
+    transparent
+  );
   overflow: hidden;
+  /* Vertical room for the staggered cards (-8px / +18px) and their hover lift. */
   padding: 14px var(--nsa-page-pad) 26px;
   position: relative;
-}
-
-.nsa-gallery-marquee::before,
-.nsa-gallery-marquee::after {
-  content: "";
-  inset-block: 0;
-  pointer-events: none;
-  position: absolute;
-  width: min(18vw, 170px);
-  z-index: 2;
-}
-
-.nsa-gallery-marquee::before {
-  background: linear-gradient(90deg, var(--nsa-bg), rgba(29, 5, 8, 0));
-  left: 0;
-}
-
-.nsa-gallery-marquee::after {
-  background: linear-gradient(270deg, var(--nsa-bg), rgba(29, 5, 8, 0));
-  right: 0;
 }
 
 .nsa-gallery-track {
@@ -1844,6 +1845,14 @@ html {
   transform: perspective(1100px) rotateY(-5deg) rotateX(1deg);
   transform-style: preserve-3d;
   transition: border-color 180ms ease, box-shadow 180ms ease, transform 220ms ease;
+}
+
+/* Photo cards take their shape from the photo (aspect-ratio is set inline from the file's
+   real size), at a fixed height, so group photos are shown edge to edge. */
+.nsa-photo-stack-card {
+  flex: 0 0 auto;
+  height: clamp(230px, 24vw, 320px);
+  min-height: 0;
 }
 
 .nsa-video-stack-card {
@@ -2270,13 +2279,16 @@ html {
 }
 
 .nsa-stack-stage {
-  aspect-ratio: 4 / 5;
-  min-height: 520px;
+  aspect-ratio: 4 / 3;
+  /* Room for the two cards that peek out behind the front photo, so the stack stays inside
+     its panel and clear of the previous / next buttons. */
+  margin: 0 34px 30px 0;
   perspective: 1300px;
   position: relative;
 }
 
 .nsa-stack-card {
+  background: var(--nsa-deep);
   border: 1px solid rgba(255, 220, 143, 0.32);
   border-radius: 8px;
   box-shadow: 0 28px 80px rgba(29, 5, 8, 0.42);
@@ -2294,31 +2306,40 @@ html {
   position: absolute;
 }
 
-.nsa-stack-card img {
+/* The photo is shown whole (contain) whatever its orientation; a blurred copy of the same
+   photo fills the rest of the frame so there are no empty bands. */
+.nsa-stack-card .nsa-stack-photo {
+  object-fit: contain;
+  transition: filter 360ms ease;
+}
+
+.nsa-stack-card .nsa-stack-backdrop {
+  filter: blur(26px) brightness(0.5) saturate(1.2);
   object-fit: cover;
-  transition: transform 360ms ease, filter 360ms ease;
+  transform: scale(1.2);
 }
 
-.nsa-stack-stage:hover .nsa-stack-card.layer-0 img {
+.nsa-stack-stage:hover .nsa-stack-card.layer-0 .nsa-stack-photo {
   filter: saturate(1.1) contrast(1.05);
-  transform: scale(1.055);
 }
 
+/* The front card sits at depth 0 so it is exactly the size of the stage. It used to be pushed
+   90px towards the viewer, which enlarged it by 7% and covered the buttons underneath. */
 .nsa-stack-card.layer-0 {
   opacity: 1;
-  transform: translate3d(0, 0, 90px) rotateY(-2deg);
+  transform: rotateY(-2deg);
   z-index: 3;
 }
 
 .nsa-stack-card.layer-1 {
   opacity: 0.72;
-  transform: translate3d(28px, 18px, 22px) rotateZ(3deg) scale(0.96);
+  transform: translate3d(22px, 14px, -68px) rotateZ(3deg);
   z-index: 2;
 }
 
 .nsa-stack-card.layer-2 {
   opacity: 0.42;
-  transform: translate3d(52px, 36px, -44px) rotateZ(6deg) scale(0.91);
+  transform: translate3d(40px, 26px, -134px) rotateZ(5deg);
   z-index: 1;
 }
 
@@ -2483,6 +2504,21 @@ html {
     min-height: 460px;
   }
 
+  /* One column: without a cap these 4:5 photo blocks grew to the full page width and ended
+     up taller than the screen on tablets and small laptops. */
+  .nsa-hero-stage,
+  .nsa-about-portrait {
+    justify-self: center;
+    max-width: 560px;
+    width: 100%;
+  }
+
+  .nsa-performance-stack {
+    justify-self: center;
+    max-width: 760px;
+    width: 100%;
+  }
+
   .nsa-gallery-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -2529,8 +2565,18 @@ html {
     width: 100%;
   }
 
+  .nsa-site {
+    --nsa-page-pad: 16px;
+  }
+
   .nsa-hero-stage {
     min-height: 390px;
+  }
+
+  /* A squarer frame suits the mix of landscape and portrait photos on a narrow screen. */
+  .nsa-stack-stage {
+    aspect-ratio: 1 / 1;
+    margin: 0 20px 22px 0;
   }
 
   .nsa-gallery-grid,
@@ -2551,5 +2597,153 @@ html {
   .nsa-footer {
     align-items: flex-start;
     flex-direction: column;
+  }
+}
+
+/* Legal information: footer links, enquiry form notice, privacy and cookie pages. */
+.nsa-footer-identity {
+  font-size: 0.86rem;
+}
+
+.nsa-footer-identity a,
+.nsa-footer-legal a,
+.nsa-form-privacy a,
+.nsa-legal a {
+  color: #ffd36a;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.nsa-footer-legal {
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.92rem;
+  gap: 8px 20px;
+}
+
+.nsa-form-privacy {
+  color: var(--nsa-muted);
+  font-size: 0.86rem;
+  grid-column: 1 / -1;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.nsa-legal-back {
+  align-items: center;
+  border: 1px solid var(--nsa-line);
+  border-radius: 8px;
+  color: rgba(255, 248, 233, 0.84);
+  display: inline-flex;
+  font-size: 0.8rem;
+  gap: 7px;
+  min-height: 38px;
+  padding: 8px 12px;
+  white-space: nowrap;
+}
+
+.nsa-legal-back:hover {
+  background: rgba(255, 220, 143, 0.12);
+  color: #fff8e9;
+}
+
+.nsa-legal {
+  margin: 0 auto;
+  max-width: 820px;
+  padding: 56px 24px 72px;
+}
+
+.nsa-legal h1,
+.nsa-legal h2 {
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.nsa-legal h1 {
+  color: var(--nsa-text);
+  font-size: clamp(2.4rem, 6vw, 3.8rem);
+  line-height: 1;
+  margin: 0 0 14px;
+}
+
+.nsa-legal h2 {
+  color: #ffe3a6;
+  font-size: 1.55rem;
+  line-height: 1.2;
+  margin: 44px 0 12px;
+}
+
+.nsa-legal h3 {
+  color: var(--nsa-text);
+  font-size: 1.05rem;
+  margin: 24px 0 8px;
+}
+
+.nsa-legal p,
+.nsa-legal li,
+.nsa-legal dd {
+  color: var(--nsa-muted);
+  line-height: 1.72;
+}
+
+.nsa-legal ul {
+  display: grid;
+  gap: 6px;
+  padding-left: 22px;
+}
+
+.nsa-legal code {
+  color: var(--nsa-text);
+  font-size: 0.95em;
+  overflow-wrap: anywhere;
+}
+
+.nsa-legal-updated {
+  font-size: 0.88rem;
+  margin: 0 0 18px;
+}
+
+.nsa-legal-intro {
+  font-size: 1.08rem;
+}
+
+.nsa-legal-card {
+  background: var(--nsa-glass);
+  border: 1px solid var(--nsa-line);
+  border-radius: 8px;
+  margin: 14px 0;
+  padding: 18px 20px;
+}
+
+.nsa-legal-card h3 {
+  margin-top: 0;
+}
+
+.nsa-legal-card dl {
+  display: grid;
+  gap: 6px 20px;
+  grid-template-columns: max-content minmax(0, 1fr);
+  margin: 0;
+}
+
+.nsa-legal-card dt {
+  color: var(--nsa-text);
+  font-weight: 700;
+}
+
+.nsa-legal-card dd {
+  margin: 0;
+}
+
+@media (max-width: 680px) {
+  .nsa-legal {
+    padding: 40px 16px 56px;
+  }
+
+  .nsa-legal-card dl {
+    grid-template-columns: 1fr;
+  }
+
+  .nsa-legal-card dd {
+    margin-bottom: 8px;
   }
 }

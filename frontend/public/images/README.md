@@ -5,6 +5,9 @@ Example:
 - use it in `frontend/lib/site-content.ts` as `/images/hero.jpg`
 
 Recommended sizes:
-- hero images: 1600x2000 or larger
-- gallery images: 1200x900 or larger
+- hero and About images: 2000-3000 pixels wide (not camera originals, which load slowly)
+- gallery images: about 1600 pixels on the long edge
 - use `.jpg` for photos and `.webp` when available
+
+Everything in this folder is public: anyone who knows a file's address can download it, even
+if no page links to it. Keep only photos that are meant to be published here.
