@@ -23,8 +23,9 @@ import {
   ShieldCheck,
   Sparkles,
   Star,
-  Youtube,
 } from "lucide-react";
+import { SiteFooter } from "@/components/site-footer";
+import { SiteLogo } from "@/components/site-logo";
 import { siteContent } from "@/lib/site-content";
 
 const navItems = [
@@ -37,12 +38,30 @@ const navItems = [
   ["FAQs", "#faqs"],
 ] as const;
 
-function Logo() {
-  return (
-    <span className="nsa-logo" aria-hidden="true">
-      <Image alt="" height={46} src="/logo.svg" width={46} />
-    </span>
-  );
+type Photo = { width: number; height: number };
+
+// The hero and About photos are 3:2 landscape files shown in 4:5 portrait frames with
+// object-fit: cover, so the browser has to draw them 1.875x wider than the frame
+// (5/4 x 3/2). `sizes` must state that drawn width or Next.js sends a file half the
+// resolution needed and the photo looks soft. The frame is capped at 560px (1050px drawn)
+// below the 1240px breakpoint; `desktopWidth` is the drawn width in the two-column layout.
+function portraitFrameSizes(desktopWidth: number) {
+  return `(max-width: 600px) 180vw, (max-width: 1240px) 1050px, ${desktopWidth}px`;
+}
+
+// Gallery cards have a fixed height (230px on small screens, up to 320px) and take their
+// width from the photo's own shape.
+function galleryCardSizes(photo: Photo) {
+  const ratio = photo.width / photo.height;
+  return `(max-width: 760px) ${Math.ceil(230 * ratio)}px, ${Math.ceil(320 * ratio)}px`;
+}
+
+// The performance stack shows each photo whole inside a 4:3 frame (1:1 on phones), so a
+// portrait photo only fills part of the frame's width.
+function stackPhotoSizes(photo: Photo) {
+  return photo.width >= photo.height
+    ? "(max-width: 820px) 92vw, 720px"
+    : "(max-width: 680px) 64vw, 400px";
 }
 
 export default function HomePage() {
@@ -65,23 +84,33 @@ export default function HomePage() {
 
   async function submitEnquiry(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    // React clears event.currentTarget once this handler awaits, so keep the form itself.
+    const formElement = event.currentTarget;
     setEnquiryStatus("Sending inquiry");
-    const form = new FormData(event.currentTarget);
+    const form = new FormData(formElement);
     const payload = Object.fromEntries(
       Array.from(form.entries())
         .map(([key, value]) => [key, String(value).trim()])
         .filter(([, value]) => value !== ""),
     );
-    const response = await fetch("/api/public/school/enquiries", {
-      body: JSON.stringify(payload),
-      headers: { "Content-Type": "application/json" },
-      method: "POST",
-    });
+    let response: Response;
+    try {
+      response = await fetch("/api/public/school/enquiries", {
+        body: JSON.stringify(payload),
+        headers: { "Content-Type": "application/json" },
+        method: "POST",
+      });
+    } catch {
+      setEnquiryStatus(
+        `Sorry, your inquiry could not be sent. Please email ${siteContent.contact.email}.`,
+      );
+      return;
+    }
     if (!response.ok) {
       setEnquiryStatus("Please add an email or phone number and try again.");
       return;
     }
-    event.currentTarget.reset();
+    formElement.reset();
     setEnquiryStatus("Inquiry sent. The school will follow up soon.");
   }
 
@@ -89,7 +118,7 @@ export default function HomePage() {
     <main className="nsa-site">
       <nav className="nsa-nav" aria-label="Public site navigation">
         <a className="nsa-brand" href="#home" onClick={() => setMobileOpen(false)}>
-          <Logo />
+          <SiteLogo />
           <span>
             <strong>{siteContent.schoolName}</strong>
             <small>Anisha Sundaram</small>
@@ -166,7 +195,7 @@ export default function HomePage() {
             className="nsa-hero-photo"
             fill
             priority
-            sizes="(max-width: 980px) 100vw, 48vw"
+            sizes={portraitFrameSizes(1170)}
             src={siteContent.heroImage.src}
           />
           <div className="nsa-floating-card nsa-card-top">
@@ -190,7 +219,7 @@ export default function HomePage() {
             <Image
               alt={siteContent.aboutImage.alt}
               fill
-              sizes="(max-width: 980px) 100vw, 42vw"
+              sizes={portraitFrameSizes(930)}
               src={siteContent.aboutImage.src}
             />
           </div>
@@ -234,12 +263,16 @@ export default function HomePage() {
             <div className="nsa-gallery-marquee" aria-label="Photo gallery carousel">
               <div className="nsa-gallery-track">
                 {galleryPhotoLoop.map((photo, index) => (
-                  <article className="nsa-photo-stack-card" key={`${photo.image}-${index}`}>
+                  <article
+                    className="nsa-photo-stack-card"
+                    key={`${photo.image}-${index}`}
+                    style={{ aspectRatio: `${photo.width} / ${photo.height}` }}
+                  >
                     <span className="nsa-card-glow" aria-hidden="true" />
                     <Image
                       alt={photo.alt}
                       fill
-                      sizes="(max-width: 760px) 72vw, 320px"
+                      sizes={galleryCardSizes(photo)}
                       src={photo.image}
                     />
                     <div>
@@ -353,10 +386,19 @@ export default function HomePage() {
                 aria-hidden={index !== 0}
               >
                 <Image
+                  alt=""
+                  aria-hidden="true"
+                  className="nsa-stack-backdrop"
+                  fill
+                  sizes="96px"
+                  src={photo.image}
+                />
+                <Image
                   alt={index === 0 ? photo.alt : ""}
+                  className="nsa-stack-photo"
                   fill
                   priority={index === 0}
-                  sizes="(max-width: 900px) 92vw, 44vw"
+                  sizes={stackPhotoSizes(photo)}
                   src={photo.image}
                 />
               </article>
@@ -454,6 +496,11 @@ export default function HomePage() {
             <span>Message</span>
             <textarea name="message" rows={5} />
           </label>
+          <p className="nsa-form-privacy">
+            We use these details only to reply to your enquiry. If you are under 18, please ask
+            a parent or guardian to contact us for you. See our{" "}
+            <Link href="/privacy">privacy notice</Link>.
+          </p>
           <button className="nsa-primary-action" type="submit">
             Send Inquiry
             <ArrowRight size={17} />
@@ -484,39 +531,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <footer className="nsa-footer">
-        <div>
-          <a className="nsa-brand" href="#home">
-            <Logo />
-            <span>
-              <strong>{siteContent.schoolName}</strong>
-              <small>Classicial Indian Dance Academy</small>
-            </span>
-          </a>
-          <p>Copyright © 2026 Natyarasa School Of Arts. All rights reserved.</p>
-        </div>
-        <div className="nsa-socials" aria-label="Social media links">
-          <a
-            aria-label="Instagram"
-            href={siteContent.contact.instagram}
-            rel="noreferrer"
-            target="_blank"
-          >
-            <Instagram size={18} />
-          </a>
-          <a
-            aria-label="YouTube"
-            href={siteContent.videos[0].url}
-            rel="noreferrer"
-            target="_blank"
-          >
-            <Youtube size={18} />
-          </a>
-          <a aria-label="Email" href={`mailto:${siteContent.contact.email}`}>
-            <Mail size={18} />
-          </a>
-        </div>
-      </footer>
+      <SiteFooter homeHref="#home" />
     </main>
   );
 }

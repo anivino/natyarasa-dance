@@ -191,11 +191,48 @@ heroImage: {
 
 Recommended image sizes:
 
-- Hero image: portrait or stage image, at least `1600x2000`.
-- Gallery images: at least `1200x900`.
+- Hero and About images: between `2000` and `3000` pixels wide. Do not use camera originals:
+  a 6720px, 8 MB file takes the server about eight seconds to resize, so the photo appears late.
+- Gallery and performance images: about `1600` pixels on the long edge.
 - Use `.jpg` for photos or `.webp` if available.
 
-The current hero image is a Creative Commons placeholder from Wikimedia. Replace it with real school photography before a public launch.
+Every `gallery` and `performancePhotos` entry needs the file's real `width` and `height`. The
+page shapes each photo frame from them so group photos are shown whole. `npm test` fails if a
+value does not match the file.
+
+Featured videos are listed with `youtubeVideo("<video id>", "<title>", "<description>")`. Use
+the public video ID (the part after `watch?v=`), never a YouTube Studio address, and make sure
+the video is Public or Unlisted on YouTube. A private video shows visitors a grey placeholder
+and a dead link.
+
+Everything in `frontend/public/` is served to anyone who knows the address, whether or not a
+page links to it. Keep only photos that are meant to be published in that folder.
+
+## Privacy, Cookies and UK Compliance
+
+The public site carries the information UK law requires:
+
+- `/privacy` - privacy notice (UK GDPR Articles 13 and 14, and the data protection complaints
+  process required since June 2026 by the Data (Use and Access) Act 2025).
+- `/cookies` - the cookies the site uses (PECR regulation 6).
+- The footer on every page links to both and shows the business name and contact email.
+- The enquiry form states how the details are used before they are sent.
+
+The identity details shown on those pages live in the `legal` block of
+`frontend/lib/site-content.ts`: the postal address (required on a business website by the
+Electronic Commerce Regulations 2002), the optional ICO registration number and the enquiry
+retention period. The address and ICO number stay hidden while they are empty.
+
+There is no cookie consent banner because none is needed: the public pages set no cookies, and
+the two sign-in cookies are strictly necessary. That changes as soon as anything non-essential
+is added, for example analytics, advertising pixels, embedded YouTube players, social media
+widgets or web fonts loaded from another company. Before adding one:
+
+1. add a consent prompt that loads it only after the visitor agrees, and
+2. update `/cookies` and `/privacy`.
+
+Keep `/cookies` in step with the backend: a test compares the cookie names on that page with
+`backend/app/core/config.py`.
 
 ## Public Local Exposure
 
