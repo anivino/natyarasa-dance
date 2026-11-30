@@ -334,17 +334,6 @@ If the router still forwards ports `80` and `443` from an earlier setup, delete 
 - Use a fresh database or remove test enquiries and students before going public.
 - Do not expose the backend or database directly; public traffic should enter through the tunnel and Caddy.
 
-## Optional: ngrok for Temporary Demos
-
-ngrok is off by default. For a throwaway public URL, add `ngrok` to `COMPOSE_PROFILES` and set `NGROK_AUTHTOKEN` in the env file you start the stack with (see `.env.ngrok.example`), then:
-
-```bash
-docker compose --env-file .env.public up -d --build
-docker compose --env-file .env.public logs -f ngrok
-```
-
-Inspect tunnel traffic at `http://localhost:4040`. ngrok's free plan cannot serve `natyarasa.co.uk` and shows visitors a warning page first, so keep it for demos.
-
 ## Domain Notes for Managed Deployments
 
 For longer-term non-home hosting, use the Helm chart on a Kubernetes platform and point `natyarasa.co.uk` to that ingress/load balancer.
@@ -721,9 +710,8 @@ Frontend environment variables:
 
 Docker Compose variables for public exposure, set in `.env.public`:
 
-- `COMPOSE_PROFILES` - `public` starts Caddy and the Cloudflare Tunnel; add `ngrok` for a temporary demo tunnel.
+- `COMPOSE_PROFILES` - `public` starts Caddy and the Cloudflare Tunnel.
 - `CLOUDFLARE_TUNNEL_TOKEN` - token of the Cloudflare Tunnel that serves the domain.
-- `NGROK_AUTHTOKEN` - only needed with the `ngrok` profile.
 
 ## Production Notes
 

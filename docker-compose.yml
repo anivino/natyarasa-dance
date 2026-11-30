@@ -1,8 +1,8 @@
 # `docker compose up` starts the app only: postgres, backend and frontend.
-# Public exposure is opt-in through Compose profiles. Set COMPOSE_PROFILES in
-# the env file (see .env.public.example) or pass --profile:
-#   public  caddy + cloudflared: Cloudflare Tunnel serves natyarasa.co.uk
-#   ngrok   a temporary ngrok tunnel for demos
+# Public exposure is opt-in through the `public` Compose profile, which adds
+# caddy + cloudflared so Cloudflare Tunnel serves natyarasa.co.uk. Turn it on
+# with COMPOSE_PROFILES=public in the env file (see .env.public.example) or
+# with --profile public.
 services:
   postgres:
     image: postgres:16-alpine
@@ -87,22 +87,6 @@ services:
       # With an empty token cloudflared exits with an error: check its logs.
       TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
     command: tunnel --no-autoupdate run
-
-  ngrok:
-    image: ngrok/ngrok:latest
-    profiles: ["ngrok"]
-    restart: unless-stopped
-    depends_on:
-      - frontend
-    environment:
-      # Optional for the same reason as the tunnel token above.
-      NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN:-}
-    command:
-      - http
-      - http://frontend:3000
-      - --log=stdout
-    ports:
-      - "127.0.0.1:4040:4040"
 
 volumes:
   postgres-data:
