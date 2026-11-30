@@ -249,184 +249,105 @@ widgets or web fonts loaded from another company. Before adding one:
 Keep `/cookies` in step with the backend: a test compares the cookie names on that page with
 `backend/app/core/config.py`.
 
-## Public Local Exposure
+## Public Exposure With Cloudflare Tunnel
 
-Docker Compose now starts the full local public stack by default:
+`natyarasa.co.uk` is published through a Cloudflare Tunnel. The `cloudflared` container makes an outbound connection to Cloudflare and passes requests to Caddy on the Compose network, so:
 
-- `frontend` on local-only `127.0.0.1:3000`
-- `backend` on local-only `127.0.0.1:8000`
-- `postgres` on local-only `127.0.0.1:5432`
-- `caddy` on public ports `80` and `443` for `natyarasa.co.uk`
-- `ngrok` as a mandatory tunnel for temporary external access
+- the router needs no port forwarding and the host publishes nothing on ports `80` or `443`
+- the home IP address is not in DNS and can change freely
+- the site keeps working on any network, as long as the machine is awake and online
 
-Your DNS `A` records for `@` and `www` should point to your home public IP. That means `natyarasa.co.uk` is served through Caddy, not through the ngrok URL. ngrok is still useful as an independent temporary public tunnel and traffic inspector.
+Cloudflare terminates HTTPS at its edge. Caddy receives plain HTTP from `cloudflared`, redirects the apex domain to `www`, adds security headers and proxies to the frontend.
 
-Create a public environment file:
+The public services sit behind the `public` Compose profile, which `.env.public` switches on with `COMPOSE_PROFILES=public`. Plain `docker compose up` starts only `postgres`, `backend` and `frontend`.
 
-```bash
-cp .env.public.example .env.public
-```
+### 1. Create the Tunnel
 
-Edit `.env.public`:
+In the Cloudflare dashboard:
 
-```text
-DOMAIN=natyarasa.co.uk
-ACME_EMAIL=your-email@natyarasa.co.uk
-NGROK_AUTHTOKEN=your-ngrok-authtoken
-NATYARASA_AUTH_COOKIE_SECURE=true
-```
+1. Go to **Networking > Tunnels** and select **Create Tunnel**.
+2. Name it (for example `natyarasa-home`) and select **Create Tunnel**.
+3. The install command shown contains the tunnel token: a long string starting with `eyJ`. Copy only that string. Do not run the command; Compose runs `cloudflared` for you.
 
-Start the full stack:
-
-```bash
-docker compose --env-file .env.public up -d --build
-```
-
-`NGROK_AUTHTOKEN` is required. Compose will stop with a configuration error if it is missing because ngrok is part of the mandatory public stack.
-
-Open the public domain after DNS and router forwarding are ready:
-
-```text
-https://natyarasa.co.uk
-https://www.natyarasa.co.uk
-```
-
-View the ngrok forwarding URL:
-
-```bash
-docker compose logs -f ngrok
-```
-
-You can also inspect tunnel traffic locally:
-
-```text
-http://localhost:4040
-```
-
-Check Caddy certificate/proxy logs:
-
-```bash
-docker compose logs -f caddy
-```
-
-Security notes:
-
-- Change the default admin password before exposing the app publicly.
-- Keep `NATYARASA_AUTH_COOKIE_SECURE=true` for public HTTPS deployment so admin session cookies are only sent over HTTPS.
-- Do not expose local development data if it contains real student details.
-- Do not expose the backend or database directly; public traffic should enter through Caddy on ports `80` and `443`.
-- ngrok is for temporary public access and demos unless you intentionally configure a reserved domain/edge.
-- If Caddy logs show `Timeout during connect`, DNS is resolving but external traffic is not reaching this machine. Check router forwarding for TCP `80` and `443`, macOS firewall, ISP restrictions, and that Docker is running on the forwarded LAN host.
-
-## Expose natyarasa.co.uk From Home IP
-
-Your public home IP is the external IP address assigned by your ISP:
-
-```text
-YOUR_HOME_PUBLIC_IP
-```
-
-Your domain is:
-
-```text
-natyarasa.co.uk
-```
-
-This repo includes Caddy as the default public reverse proxy. It serves the frontend on ports `80` and `443`, redirects HTTP to HTTPS, adds security headers, and automatically requests HTTPS certificates when DNS and router forwarding are correct.
-
-### 1. Configure DNS
-
-At the registrar/DNS provider for `natyarasa.co.uk`, create these records:
-
-```text
-Type  Name  Value
-A     @     YOUR_HOME_PUBLIC_IP
-A     www   YOUR_HOME_PUBLIC_IP
-```
-
-DNS propagation can take minutes to hours.
-
-### 2. Configure Router Port Forwarding
-
-On your home router, forward:
-
-```text
-External TCP 80  -> this machine TCP 80
-External TCP 443 -> this machine TCP 443
-```
-
-The target machine must be the machine running Docker Compose. Give it a static LAN IP or DHCP reservation so the forwarding does not break.
-
-### 3. Configure Public Environment
-
-Create:
+### 2. Configure the Public Environment
 
 ```bash
 cp .env.public.example .env.public
 ```
 
-Edit `.env.public`:
+Edit `.env.public` and set at least:
 
 ```text
-DOMAIN=natyarasa.co.uk
-ACME_EMAIL=your-email@natyarasa.co.uk
-NGROK_AUTHTOKEN=your-ngrok-authtoken
-NATYARASA_AUTH_COOKIE_SECURE=true
+COMPOSE_PROFILES=public
+CLOUDFLARE_TUNNEL_TOKEN=the-token-from-step-1
 POSTGRES_PASSWORD=your-local-postgres-password
 NATYARASA_BOOTSTRAP_ADMIN_EMAIL=your-admin-email
 NATYARASA_BOOTSTRAP_ADMIN_PASSWORD=your-strong-admin-password
 ```
 
-### 4. Start the Public Stack
+`.env.public` is ignored by Git. Treat the tunnel token like a password: anyone who has it can serve traffic for the tunnel's hostnames.
 
-Run:
+### 3. Start the Public Stack
+
+Pass the env file on every Compose command; the compose file refuses to load without its required values.
 
 ```bash
 docker compose --env-file .env.public up -d --build
+docker compose --env-file .env.public ps
 ```
 
-Open:
+Confirm the tunnel connected:
+
+```bash
+docker compose --env-file .env.public logs cloudflared
+```
+
+The tunnel should show as `Healthy` on the Cloudflare **Tunnels** page.
+
+### 4. Route the Domain to the Tunnel
+
+First remove any existing `A`, `AAAA` or `CNAME` records for `@` and `www` under **DNS > Records**; a route cannot be added while a record with the same name exists. Leave the `MX` and `TXT` records used by Email Routing alone.
+
+Then, on the tunnel's **Routes** tab, select **Add route > Published application** twice:
 
 ```text
-https://natyarasa.co.uk
+Hostname                 Service URL
+natyarasa.co.uk          http://caddy:80
+www.natyarasa.co.uk      http://caddy:80
+```
+
+Cloudflare creates the DNS records for both hostnames. Open:
+
+```text
 https://www.natyarasa.co.uk
 ```
 
-Check logs:
+If the router still forwards ports `80` and `443` from an earlier setup, delete those rules.
+
+### Operating Notes
+
+- All services restart automatically when Docker starts, so the site comes back after a reboot once Docker is running.
+- Check Caddy locally, without the tunnel, at `http://localhost:8080`.
+- Stop public exposure but keep the app running: `docker compose --env-file .env.public stop cloudflared caddy`.
+- If `cloudflared` keeps restarting, `CLOUDFLARE_TUNNEL_TOKEN` is empty or wrong. Compose cannot enforce it, because a required value would also break plain `docker compose up`.
+- Use a strong `NATYARASA_BOOTSTRAP_ADMIN_PASSWORD`, and keep `NATYARASA_AUTH_COOKIE_SECURE=true` so admin session cookies are only sent over HTTPS.
+- Use a fresh database or remove test enquiries and students before going public.
+- Do not expose the backend or database directly; public traffic should enter through the tunnel and Caddy.
+
+## Optional: ngrok for Temporary Demos
+
+ngrok is off by default. For a throwaway public URL, add `ngrok` to `COMPOSE_PROFILES` and set `NGROK_AUTHTOKEN` in the env file you start the stack with (see `.env.ngrok.example`), then:
 
 ```bash
-docker compose logs -f caddy
+docker compose --env-file .env.public up -d --build
+docker compose --env-file .env.public logs -f ngrok
 ```
 
-Stop public exposure:
+Inspect tunnel traffic at `http://localhost:4040`. ngrok's free plan cannot serve `natyarasa.co.uk` and shows visitors a warning page first, so keep it for demos.
 
-```bash
-docker compose stop caddy ngrok
-```
-
-### 5. Public Exposure Checklist
-
-Before exposing the app publicly:
-
-- Use a strong `NATYARASA_BOOTSTRAP_ADMIN_PASSWORD`.
-- Use a fresh database or remove test enquiries/students.
-- Keep Docker running on a reliable machine.
-- Confirm your ISP allows inbound ports `80` and `443`.
-- Confirm your public IP has not changed. If it changes, update the DNS `A` records.
-- Do not expose the backend port `8000` publicly; public traffic should enter through Caddy on `80/443`.
-- If Let’s Encrypt reports `Timeout during connect`, the domain is pointed at your public IP but ports `80`/`443` are not reachable from outside your home network yet.
-
-## Domain Notes for Managed or Tunnel Deployments
-
-For quick public testing, use the ngrok URL from the `ngrok` logs.
+## Domain Notes for Managed Deployments
 
 For longer-term non-home hosting, use the Helm chart on a Kubernetes platform and point `natyarasa.co.uk` to that ingress/load balancer.
-
-For ngrok custom domains:
-
-   - Configure the domain in your ngrok account if your plan supports it.
-   - Point DNS as instructed by ngrok.
-   - Start ngrok with that reserved/custom domain.
 
 Avoid pointing public DNS straight to port `3000`; put Caddy, another TLS reverse proxy, Kubernetes ingress, or a managed tunnel in front of the app.
 
@@ -797,6 +718,12 @@ Backend environment variables use the `NATYARASA_` prefix:
 Frontend environment variables:
 
 - `NATYARASA_FRONTEND_API_BASE_URL` - backend base URL used by the runtime frontend API proxy.
+
+Docker Compose variables for public exposure, set in `.env.public`:
+
+- `COMPOSE_PROFILES` - `public` starts Caddy and the Cloudflare Tunnel; add `ngrok` for a temporary demo tunnel.
+- `CLOUDFLARE_TUNNEL_TOKEN` - token of the Cloudflare Tunnel that serves the domain.
+- `NGROK_AUTHTOKEN` - only needed with the `ngrok` profile.
 
 ## Production Notes
 
