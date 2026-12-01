@@ -4,6 +4,11 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy.orm import Session
 
 from backend.app.core.config import Settings, get_settings
+from backend.app.core.rate_limit import (
+    check_login_allowed,
+    record_login_failure,
+    record_login_success,
+)
 from backend.app.db.session import get_db_session
 from backend.app.domains.auth.dependencies import auth_http_exception
 from backend.app.domains.auth.errors import AuthError
@@ -82,14 +87,22 @@ def set_student_cookie(
 @router.post("/login", response_model=StudentPortalResponse)
 def login(
     payload: StudentPortalLoginRequest,
+    request: Request,
     response: Response,
     service: StudentPortal,
     settings: SettingsDep,
 ) -> StudentPortalResponse:
+    check_login_allowed(request, payload.email)
     try:
-        student, raw_token, expires_at = service.login(payload.email, payload.password, payload.student_id)
-    except (AuthError, StudentPortalError) as error:
+        student, raw_token, expires_at = service.login(
+            payload.email, payload.password, payload.student_id
+        )
+    except AuthError as error:
+        record_login_failure(request, payload.email)
         raise portal_http_exception(error) from error
+    except StudentPortalError as error:
+        raise portal_http_exception(error) from error
+    record_login_success(payload.email)
     set_student_cookie(response, settings, raw_token, expires_at)
     return StudentPortalResponse(student=student)
 

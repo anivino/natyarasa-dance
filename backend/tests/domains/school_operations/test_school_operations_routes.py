@@ -505,6 +505,25 @@ def test_siblings_sharing_an_email_can_each_sign_in(client: TestClient) -> None:
     assert moved.status_code == 200
 
 
+def test_student_login_is_blocked_after_five_wrong_passwords(client: TestClient) -> None:
+    login(client)
+    student = client.post(
+        "/api/admin/school/students",
+        json={"first_name": "Leela", "contact_email": "leela-limit@example.com"},
+    )
+    claim_portal(client, student.json()["id"], "Leela@12345")
+    client.cookies.clear()
+
+    def attempt(password: str) -> int:
+        return client.post(
+            "/api/student/login",
+            json={"email": "leela-limit@example.com", "password": password},
+        ).status_code
+
+    assert [attempt("Wrong@12345") for _ in range(5)] == [401] * 5
+    assert attempt("Leela@12345") == 429
+
+
 def test_teachers_can_be_created_updated_listed_and_archived(
     client: TestClient,
 ) -> None:
