@@ -327,12 +327,39 @@ If the router still forwards ports `80` and `443` from an earlier setup, delete 
 ### Operating Notes
 
 - All services restart automatically when Docker starts, so the site comes back after a reboot once Docker is running.
+- The database is backed up every night; see [Backups](#backups). Never run `docker compose down -v` on the live machine: it deletes the database.
 - Check Caddy locally, without the tunnel, at `http://localhost:8080`.
 - Stop public exposure but keep the app running: `docker compose --env-file .env.public stop cloudflared caddy`.
 - If `cloudflared` keeps restarting, `CLOUDFLARE_TUNNEL_TOKEN` is empty or wrong. Compose cannot enforce it, because a required value would also break plain `docker compose up`.
 - Use a strong `NATYARASA_BOOTSTRAP_ADMIN_PASSWORD`, and keep `NATYARASA_AUTH_COOKIE_SECURE=true` so admin session cookies are only sent over HTTPS.
 - Use a fresh database or remove test enquiries and students before going public.
 - Do not expose the backend or database directly; public traffic should enter through the tunnel and Caddy.
+
+## Backups
+
+The `backup` service dumps the whole database when it starts and then every 24 hours, into `BACKUP_DIR` (`./backups` by default), and keeps `BACKUP_KEEP_DAYS` days (30 by default). Each file is a `pg_dump` custom-format dump named `natyarasa-YYYYmmdd-HHMMSS.dump` (UTC), readable only by your user. A failed dump writes nothing and never deletes older backups.
+
+The database itself lives in the `postgres-data` Docker volume. It survives restarts, rebuilds and `docker compose down`, but **not** `docker compose down -v`, a Docker Desktop reset or uninstall, or losing the Mac. That is what the dumps are for.
+
+- **Take a backup now:** `docker compose --env-file .env.public restart backup`, then `docker compose --env-file .env.public logs --tail 1 backup` should say `Backup written`.
+- **Keep a copy off the Mac:** files in `./backups` protect against mistakes, not against losing the Mac. Set `BACKUP_DIR` to a folder that is copied elsewhere, such as one Time Machine backs up to an external drive. The dumps contain children's records and password hashes, so keep them somewhere only you control (FileVault keeps the Mac's own copy encrypted).
+- **Check it is working:** the newest file in the backup folder should be less than a day old.
+
+### Restore a backup
+
+```sh
+docker compose --env-file .env.public stop backend frontend
+docker compose --env-file .env.public exec -T postgres \
+  pg_restore -U natyarasa -d natyarasa --clean --if-exists --no-owner \
+  < backups/natyarasa-YYYYmmdd-HHMMSS.dump
+docker compose --env-file .env.public start backend frontend
+```
+
+### Move the site to another Mac
+
+1. On the old Mac, take a final backup (above), then stop everything with `docker compose --env-file .env.public down`. Do **not** add `-v`. Stop the old Mac before the new one starts, so the tunnel never sends visitors to two databases.
+2. Copy the newest dump and `.env.public` to the new Mac (AirDrop or a USB drive; not email).
+3. On the new Mac, in the cloned repository: `docker compose --env-file .env.public up -d postgres`, restore the dump with the `pg_restore` command above, then `docker compose --env-file .env.public up -d --build`.
 
 ## Domain Notes for Managed Deployments
 
@@ -712,6 +739,8 @@ Docker Compose variables for public exposure, set in `.env.public`:
 
 - `COMPOSE_PROFILES` - `public` starts Caddy and the Cloudflare Tunnel.
 - `CLOUDFLARE_TUNNEL_TOKEN` - token of the Cloudflare Tunnel that serves the domain.
+- `BACKUP_DIR` - folder on this machine for the nightly database dumps (default `./backups`).
+- `BACKUP_KEEP_DAYS` - how many days of dumps to keep (default 30).
 
 ## Production Notes
 

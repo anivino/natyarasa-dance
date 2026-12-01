@@ -1,4 +1,5 @@
-# `docker compose up` starts the app only: postgres, backend and frontend.
+# `docker compose up` starts the app: postgres, backend, frontend and the nightly
+# database backup (into BACKUP_DIR, ./backups by default; see README "Backups").
 # Public exposure is opt-in through the `public` Compose profile, which adds
 # caddy + cloudflared so Cloudflare Tunnel serves natyarasa.co.uk. Turn it on
 # with COMPOSE_PROFILES=public in the env file (see .env.public.example) or
@@ -20,6 +21,23 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGUSER: natyarasa
+      PGDATABASE: natyarasa
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in your local env file}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-30}
+    volumes:
+      - ${BACKUP_DIR:-./backups}:/backups
+      - ./deploy/backup/backup-loop.sh:/usr/local/bin/backup-loop.sh:ro
+    entrypoint: ["/bin/sh", "/usr/local/bin/backup-loop.sh"]
 
   backend:
     build:

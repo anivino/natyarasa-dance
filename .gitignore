@@ -32,3 +32,6 @@ coverage/
 .DS_Store
 deploy/caddy/data/
 deploy/caddy/config/
+
+# Database backups (student records): never commit them
+backups/
