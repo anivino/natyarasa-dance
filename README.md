@@ -249,6 +249,20 @@ widgets or web fonts loaded from another company. Before adding one:
 Keep `/cookies` in step with the backend: a test compares the cookie names on that page with
 `backend/app/core/config.py`.
 
+### Retention and deletion requests
+
+- The `worker` service deletes enquiries that did not lead to joining (status other than *Joined*) 12 months after they were last updated, matching the privacy page. Keep `ENQUIRY_RETENTION_DAYS` in `backend/app/domains/school_operations/retention.py` in step with `enquiryRetentionMonths` in `frontend/lib/site-content.ts`.
+- To handle a deletion request, find the record's id, then erase it:
+
+```sh
+docker compose --env-file .env.public exec postgres psql -U natyarasa -c \
+  "select id, first_name, last_name, contact_email from students where contact_email = 'parent@example.com'"
+docker compose --env-file .env.public exec backend \
+  python -m backend.app.domains.school_operations.retention erase-student <id>
+```
+
+  Use `class_enquiries` and `erase-enquiry` for an enquiry. Erasing a student removes their names, contact details, notes, portal login, messages, consent forms and registration records, and archives them. Payment and attendance records stay, because payments must be kept for tax. Nightly backups keep the old record until they age out after `BACKUP_KEEP_DAYS` days, so say so when you reply to the person.
+
 ## Public Exposure With Cloudflare Tunnel
 
 `natyarasa.co.uk` is published through a Cloudflare Tunnel. The `cloudflared` container makes an outbound connection to Cloudflare and passes requests to Caddy on the Compose network, so:
