@@ -30,7 +30,6 @@ from backend.app.domains.payments.schemas import (
 )
 from backend.app.domains.school_operations.models import Student
 
-
 TRACKED_FIELDS = (
     "status",
     "amount_due",
