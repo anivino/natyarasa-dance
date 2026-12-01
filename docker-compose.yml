@@ -1,6 +1,12 @@
+# `docker compose up` starts the app only: postgres, backend and frontend.
+# Public exposure is opt-in through the `public` Compose profile, which adds
+# caddy + cloudflared so Cloudflare Tunnel serves natyarasa.co.uk. Turn it on
+# with COMPOSE_PROFILES=public in the env file (see .env.public.example) or
+# with --profile public.
 services:
   postgres:
     image: postgres:16-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_DB: natyarasa
       POSTGRES_USER: natyarasa
@@ -19,6 +25,7 @@ services:
     build:
       context: .
       dockerfile: backend/Dockerfile
+    restart: unless-stopped
     environment:
       NATYARASA_DATABASE_URL: postgresql+psycopg://natyarasa:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in your local env file}@postgres:5432/natyarasa
       NATYARASA_AUTH_COOKIE_SECURE: ${NATYARASA_AUTH_COOKIE_SECURE:-true}
@@ -40,6 +47,7 @@ services:
     build:
       context: .
       dockerfile: frontend/Dockerfile
+    restart: unless-stopped
     environment:
       NATYARASA_FRONTEND_API_BASE_URL: http://backend:8000
     depends_on:
@@ -47,22 +55,9 @@ services:
     ports:
       - "127.0.0.1:3000:3000"
 
-  ngrok:
-    image: ngrok/ngrok:latest
-    restart: unless-stopped
-    depends_on:
-      - frontend
-    environment:
-      NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN:?Set NGROK_AUTHTOKEN in .env.public before starting the public stack}
-    command:
-      - http
-      - http://frontend:3000
-      - --log=stdout
-    ports:
-      - "127.0.0.1:4040:4040"
-
   caddy:
     image: caddy:2-alpine
+    profiles: ["public"]
     restart: unless-stopped
     depends_on:
       - frontend
@@ -71,12 +66,27 @@ services:
       ACME_EMAIL: ${ACME_EMAIL:-admin@natyarasa.co.uk}
       CADDY_SITE_ADDRESS: ${CADDY_SITE_ADDRESS:-:80}
     ports:
-      - "80:80"
-      - "443:443"
+      # Local check only (http://localhost:8080). Public traffic reaches Caddy
+      # through cloudflared on the Compose network, so nothing is published on
+      # the host's ports 80 or 443 and the router needs no port forwarding.
+      - "127.0.0.1:8080:80"
     volumes:
       - ./deploy/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
       - caddy-config:/config
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    profiles: ["public"]
+    restart: unless-stopped
+    depends_on:
+      - caddy
+    environment:
+      # Compose interpolates every service, including ones whose profile is
+      # off, so the ${VAR:?} form here would break plain `docker compose up`.
+      # With an empty token cloudflared exits with an error: check its logs.
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    command: tunnel --no-autoupdate run
 
 volumes:
   postgres-data:
