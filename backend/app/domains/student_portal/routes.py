@@ -17,6 +17,7 @@ from backend.app.domains.student_portal.schemas import (
     StudentPortalResponse,
 )
 from backend.app.domains.student_portal.service import (
+    StudentChoiceRequired,
     StudentPortalError,
     StudentPortalService,
 )
@@ -40,6 +41,17 @@ SettingsDep = Annotated[Settings, Depends(get_settings)]
 
 
 def portal_http_exception(error: Exception) -> HTTPException:
+    if isinstance(error, StudentChoiceRequired):
+        return HTTPException(
+            status_code=error.status_code,
+            detail={
+                "error": {
+                    "code": "student_choice_required",
+                    "message": error.message,
+                    "students": error.students,
+                }
+            },
+        )
     if isinstance(error, StudentPortalError):
         return HTTPException(
             status_code=error.status_code,
@@ -75,7 +87,7 @@ def login(
     settings: SettingsDep,
 ) -> StudentPortalResponse:
     try:
-        student, raw_token, expires_at = service.login(payload.email, payload.password)
+        student, raw_token, expires_at = service.login(payload.email, payload.password, payload.student_id)
     except (AuthError, StudentPortalError) as error:
         raise portal_http_exception(error) from error
     set_student_cookie(response, settings, raw_token, expires_at)

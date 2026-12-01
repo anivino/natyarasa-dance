@@ -9,6 +9,7 @@ from backend.app.domains.school_operations.schemas import StudentAssignmentRespo
 class StudentPortalLoginRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)
+    student_id: str | None = Field(default=None, max_length=36)
 
 
 class StudentPortalInviteClaimRequest(BaseModel):

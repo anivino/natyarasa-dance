@@ -12,6 +12,7 @@ import {
   UserRound,
 } from "lucide-react";
 import {
+  StudentChoice,
   StudentPortalPayments,
   StudentPortalAttendance,
   StudentPortalProfile,
@@ -23,6 +24,11 @@ import {
 
 export default function StudentPortalPage() {
   const [claimToken, setClaimToken] = useState("");
+  // Siblings can share an email and password; then the parent picks who signs in.
+  const [choices, setChoices] = useState<{
+    credentials: Record<string, FormDataEntryValue>;
+    students: StudentChoice[];
+  } | null>(null);
   const [student, setStudent] = useState<StudentPortalProfile | null>(null);
   const [payments, setPayments] = useState<StudentPortalPayments | null>(null);
   const [attendance, setAttendance] = useState<StudentPortalAttendance | null>(null);
@@ -56,28 +62,36 @@ export default function StudentPortalPage() {
     }
   }
 
-  async function submitAuth(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function signIn(credentials: Record<string, FormDataEntryValue>) {
     setError("");
     setMessage("");
     setIsSubmitting(true);
-    const payload = Object.fromEntries(new FormData(event.currentTarget).entries());
     try {
       const profile = await apiPost<{ student: StudentPortalProfile }>(
         "/student/login",
-        payload,
+        credentials,
       );
+      setChoices(null);
       setStudent(profile.student);
       const paymentData = await apiGet<StudentPortalPayments>("/student/payments");
       setPayments(paymentData);
       const attendanceData = await apiGet<StudentPortalAttendance>("/student/attendance");
       setAttendance(attendanceData);
-      event.currentTarget.reset();
+      return true;
     } catch (caught) {
-      setError(getApiErrorMessage(caught));
+      const students = (caught as { students?: StudentChoice[] }).students;
+      if (students?.length) setChoices({ credentials, students });
+      else setError(getApiErrorMessage(caught));
+      return false;
     } finally {
       setIsSubmitting(false);
     }
+  }
+
+  async function submitAuth(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    if (await signIn(Object.fromEntries(new FormData(form).entries()))) form.reset();
   }
 
   async function claimInvite(event: FormEvent<HTMLFormElement>) {
@@ -330,6 +344,27 @@ export default function StudentPortalPage() {
                 contact the school if you need your login enabled.
               </p>
             </div>
+            {choices ? (
+              <div className="form-stack">
+                <p>This email and password belong to more than one student. Who is signing in?</p>
+                {choices.students.map((choice) => (
+                  <button
+                    className="primary-action"
+                    disabled={isSubmitting}
+                    key={choice.id}
+                    onClick={() => signIn({ ...choices.credentials, student_id: choice.id })}
+                    type="button"
+                  >
+                    <LogIn size={16} />
+                    Sign in as {choice.name}
+                  </button>
+                ))}
+                {error ? <div className="alert error">{error}</div> : null}
+                <button className="secondary-action" onClick={() => setChoices(null)} type="button">
+                  Use a different email
+                </button>
+              </div>
+            ) : (
             <form className="form-stack" onSubmit={submitAuth}>
               <label>
                 <span>Email</span>
@@ -345,6 +380,7 @@ export default function StudentPortalPage() {
                 {isSubmitting ? "Please wait" : "Sign in"}
               </button>
             </form>
+            )}
           </section>
         )}
       </section>

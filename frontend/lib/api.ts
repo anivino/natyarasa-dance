@@ -216,11 +216,14 @@ export type AttendanceRecord = {
   student_id: string;
 };
 
+export type StudentChoice = { id: string; name: string };
+
 type ApiErrorBody = {
   detail?: {
     error?: {
       code?: string;
       message?: string;
+      students?: StudentChoice[];
     };
   };
 };
@@ -260,13 +263,15 @@ async function request<T>(path: string, init: RequestInit): Promise<T> {
 
   if (!response.ok) {
     let message = "Request failed.";
+    let students: StudentChoice[] | undefined;
     try {
       const body = (await response.json()) as ApiErrorBody;
       message = body.detail?.error?.message ?? message;
+      students = body.detail?.error?.students;
     } catch {
       message = response.statusText || message;
     }
-    throw new Error(message);
+    throw Object.assign(new Error(message), { students });
   }
 
   if (response.status === 204) return undefined as T;

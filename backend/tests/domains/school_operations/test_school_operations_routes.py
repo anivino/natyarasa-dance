@@ -461,6 +461,50 @@ def test_admin_invite_allows_student_to_claim_portal_login(
     assert reused_response.status_code == 410
 
 
+def test_siblings_sharing_an_email_can_each_sign_in(client: TestClient) -> None:
+    login(client)
+    ids = {}
+    for name in ("Asha", "Bala", "Chitra"):
+        email = "other@example.com" if name == "Chitra" else "family@example.com"
+        response = client.post(
+            "/api/admin/school/students", json={"first_name": name, "contact_email": email}
+        )
+        ids[name] = response.json()["id"]
+    claim_portal(client, ids["Asha"], "Asha@12345")
+    claim_portal(client, ids["Bala"], "Bala@12345")
+    claim_portal(client, ids["Chitra"], "Chitra@1234")
+
+    def sign_in(password: str, **extra: str):
+        client.cookies.clear()
+        return client.post(
+            "/api/student/login",
+            json={"email": "family@example.com", "password": password, **extra},
+        )
+
+    # Different passwords: each one opens its own child.
+    assert sign_in("Asha@12345").json()["student"]["first_name"] == "Asha"
+    assert sign_in("Bala@12345").json()["student"]["first_name"] == "Bala"
+    assert sign_in("Wrong@12345").status_code == 401
+
+    # Same password for both: the parent must pick, never silently get one child.
+    login(client)
+    claim_portal(client, ids["Bala"], "Asha@12345")
+    choice = sign_in("Asha@12345")
+    assert choice.status_code == 409
+    students = choice.json()["detail"]["error"]["students"]
+    assert sorted(student["name"] for student in students) == ["Asha", "Bala"]
+    assert client.get("/api/student/me").status_code == 401
+    picked = sign_in("Asha@12345", student_id=ids["Bala"])
+    assert picked.status_code == 200
+    assert picked.json()["student"]["first_name"] == "Bala"
+
+    # A child may use the family email even though a sibling already does.
+    client.cookies.clear()
+    client.post("/api/student/login", json={"email": "other@example.com", "password": "Chitra@1234"})
+    moved = client.patch("/api/student/me", json={"contact_email": "family@example.com"})
+    assert moved.status_code == 200
+
+
 def test_teachers_can_be_created_updated_listed_and_archived(
     client: TestClient,
 ) -> None:
