@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
@@ -12,6 +13,7 @@ from backend.app.domains.payments.models import (
     PaymentOption,
     PaymentPeriod,
     StudentPayment,
+    StudentPaymentChange,
 )
 from backend.app.domains.payments.repository import (
     PaymentOptionRepository,
@@ -27,6 +29,33 @@ from backend.app.domains.payments.schemas import (
     StudentPaymentUpsertRequest,
 )
 from backend.app.domains.school_operations.models import Student
+
+
+TRACKED_FIELDS = (
+    "status",
+    "amount_due",
+    "amount_paid",
+    "currency",
+    "due_date",
+    "paid_on",
+    "payment_option_id",
+    "notes",
+)
+
+
+def _as_text(value: object) -> str | None:
+    if value is None:
+        return None
+    if isinstance(value, Decimal):
+        return f"{value:.2f}"  # "45" and "45.00" are the same amount
+    return str(value)
+
+
+def _snapshot(payment: StudentPayment | None) -> dict[str, str | None]:
+    return {
+        field: None if payment is None else _as_text(getattr(payment, field))
+        for field in TRACKED_FIELDS
+    }
 
 
 class PaymentService:
@@ -98,7 +127,7 @@ class PaymentService:
         )
 
     def upsert_student_payment(
-        self, payload: StudentPaymentUpsertRequest
+        self, payload: StudentPaymentUpsertRequest, admin_user_id: str
     ) -> StudentPayment:
         self._require_active_student(payload.student_id)
         self._require_active_payment_period(payload.payment_period_id)
@@ -111,13 +140,20 @@ class PaymentService:
         )
         if existing is None:
             student_payment = StudentPayment(**payload.model_dump())
-            return self._commit(self._student_payments.create(student_payment))
+            self._student_payments.create(student_payment)
+            self._record_change(student_payment, _snapshot(None), admin_user_id)
+            return self._commit(student_payment)
 
+        before = _snapshot(existing)
         self._apply_student_payment_changes(existing, payload.model_dump())
+        self._record_change(existing, before, admin_user_id)
         return self._commit(self._student_payments.save(existing))
 
     def update_student_payment(
-        self, student_payment_id: str, payload: StudentPaymentUpdateRequest
+        self,
+        student_payment_id: str,
+        payload: StudentPaymentUpdateRequest,
+        admin_user_id: str,
     ) -> StudentPayment:
         student_payment = self._require_student_payment(student_payment_id)
         changes = payload.model_dump(exclude_unset=True)
@@ -126,7 +162,9 @@ class PaymentService:
         )
         if payment_option_id is not None:
             self._require_active_payment_option(payment_option_id)
+        before = _snapshot(student_payment)
         self._apply_student_payment_changes(student_payment, changes)
+        self._record_change(student_payment, before, admin_user_id)
         return self._commit(self._student_payments.save(student_payment))
 
     def get_summary(self, payment_period_id: str | None = None) -> dict[str, int]:
@@ -150,6 +188,23 @@ class PaymentService:
             if isinstance(value, str):
                 value = value.strip()
             setattr(student_payment, key, value)
+
+    def _record_change(
+        self,
+        student_payment: StudentPayment,
+        before: dict[str, str | None],
+        admin_user_id: str,
+    ) -> None:
+        after = _snapshot(student_payment)
+        changes = {
+            field: [before[field], after[field]]
+            for field in TRACKED_FIELDS
+            if before[field] != after[field]
+        }
+        if changes:
+            student_payment.changes.append(
+                StudentPaymentChange(admin_user_id=admin_user_id, changes=changes)
+            )
 
     def _require_payment_option(self, payment_option_id: str) -> PaymentOption:
         payment_option = self._payment_options.get_by_id(payment_option_id)

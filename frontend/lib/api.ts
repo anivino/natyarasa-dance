@@ -195,7 +195,15 @@ export type PaymentPeriod = {
   status: string;
 };
 
+export type PaymentChange = {
+  changed_by: string | null;
+  changes: Record<string, [string | null, string | null]>;
+  created_at: string;
+  id: string;
+};
+
 export type StudentPayment = {
+  changes?: PaymentChange[];
   amount_due: string | null;
   amount_paid: string | null;
   currency: string;

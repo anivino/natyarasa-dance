@@ -102,6 +102,15 @@ class PaymentPeriodResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class StudentPaymentChangeResponse(BaseModel):
+    id: str
+    changes: dict[str, list[str | None]]
+    changed_by: str | None
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class StudentPaymentResponse(BaseModel):
     id: str
     student_id: str
@@ -118,6 +127,7 @@ class StudentPaymentResponse(BaseModel):
     updated_at: datetime
     payment_period: PaymentPeriodSummary | None = None
     payment_option: PaymentOptionSummary | None = None
+    changes: list[StudentPaymentChangeResponse] = []
 
     model_config = ConfigDict(from_attributes=True)
 

@@ -33,6 +33,7 @@ import {
   ConsentForm,
   DanceOption,
   GradeVideo,
+  PaymentChange,
   PaymentOption,
   PaymentPeriod,
   PaymentSummary,
@@ -840,6 +841,29 @@ function PaymentPeriodsScreen(props: CommonScreenProps) {
   );
 }
 
+function PaymentHistory({ changes }: { changes: PaymentChange[] }) {
+  if (!changes.length) return null;
+  return (
+    <details>
+      <summary>History ({changes.length})</summary>
+      <ul>
+        {changes.map((change) => (
+          <li key={change.id}>
+            {new Date(change.created_at).toLocaleString("en-GB", {
+              dateStyle: "medium",
+              timeStyle: "short",
+            })}
+            , {change.changed_by ?? "Unknown admin"}:{" "}
+            {Object.entries(change.changes)
+              .map(([field, [from, to]]) => `${field.replace(/_/g, " ")} ${from ?? "–"} → ${to ?? "–"}`)
+              .join("; ")}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
 function StudentPaymentsScreen(props: CommonScreenProps) {
   return (
     <CrudScreen
@@ -898,6 +922,7 @@ function StudentPaymentsScreen(props: CommonScreenProps) {
         { name: "paid_on", label: "Paid on", type: "date" },
         { name: "notes", label: "Notes" },
       ]}
+      extraAction={(row: StudentPayment) => <PaymentHistory changes={row.changes ?? []} />}
       records={props.studentPayments}
       title="Student payments"
       updatePath={(id) => `/admin/payments/student-payments/${id}`}
