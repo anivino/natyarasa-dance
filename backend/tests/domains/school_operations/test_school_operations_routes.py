@@ -435,7 +435,8 @@ def test_admin_invite_allows_student_to_claim_portal_login(
             "channels": ["email", "whatsapp"],
         },
     )
-    token = parse_qs(urlparse(invite_response.json()["invite_url"]).query)["token"][0]
+    invite_url = urlparse(invite_response.json()["invite_url"])
+    token = parse_qs(invite_url.query)["token"][0]
     claim_response = client.post(
         "/api/student/claim",
         json={"token": token, "password": "Student@1234"},
@@ -452,6 +453,8 @@ def test_admin_invite_allows_student_to_claim_portal_login(
     assert student_response.status_code == 200
     assert invite_response.status_code == 200
     assert invite_response.json()["created_count"] == 2
+    # The student page that claims invites lives at /student; /student/claim is a 404.
+    assert (invite_url.netloc, invite_url.path) == ("www.natyarasa.co.uk", "/student")
     assert claim_response.status_code == 200
     assert claim_response.json()["student"]["portal_enabled"] is True
     assert login_response.status_code == 200

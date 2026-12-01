@@ -433,8 +433,12 @@ function StudentsScreen(props: CommonScreenProps) {
         expires_in_days: 14,
       });
       await props.onChange();
+      // The admin may need to send the link by hand (e.g. WhatsApp), so hand it over directly.
+      const copied = await navigator.clipboard
+        ?.writeText(response.invite_url)
+        .then(() => true, () => false);
       props.setMessage(
-        `Portal invite created with ${response.created_count} notification(s). ${response.skipped_count} student(s) had no contact channel.`,
+        `Portal invite created. Link${copied ? " (copied)" : ""}: ${response.invite_url} — also added to the outbox for ${student.first_name ?? "the student"}.`,
       );
     } catch (caught) {
       props.setMessage(getApiErrorMessage(caught));

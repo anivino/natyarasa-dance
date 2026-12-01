@@ -385,7 +385,7 @@ class SchoolOperationsService:
         self._session.flush()
 
         base_url = payload.base_url.rstrip("/")
-        invite_url = f"{base_url}/student/claim?{urlencode({'token': issued_token.raw})}"
+        invite_url = f"{base_url}/student?{urlencode({'token': issued_token.raw})}"
         message = (
             "Your Natyarasa student portal is ready. "
             f"Use this secure one-time link to create your password: {invite_url}\n\n"
