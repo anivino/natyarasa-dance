@@ -22,7 +22,6 @@ from backend.app.domains.student_portal.schemas import (
     StudentPortalAttendanceRecord,
     StudentPortalPayment,
     StudentPortalProfileUpdateRequest,
-    StudentPortalRegisterRequest,
 )
 
 
@@ -45,39 +44,6 @@ class StudentPortalService:
         self._session_ttl_seconds = session_ttl_seconds
         self._password_hasher = password_hasher or PasswordHasher()
         self._token_generator = token_generator or SessionTokenGenerator()
-
-    def register(
-        self, payload: StudentPortalRegisterRequest
-    ) -> tuple[Student, str, datetime]:
-        email = self._normalize_email(payload.contact_email)
-        student = self._get_student_by_email(email)
-        if student and student.portal_enabled and student.password_hash:
-            raise StudentPortalError("A portal account already exists for this email.", 409)
-
-        if student is None:
-            raise StudentPortalError(
-                "Portal access is only available for enrolled Natyarasa students.",
-                403,
-            )
-        else:
-            student.first_name = student.first_name or payload.first_name.strip()
-            student.last_name = student.last_name or self._clean(payload.last_name)
-            student.preferred_name = student.preferred_name or self._clean(
-                payload.preferred_name
-            )
-            student.contact_email = email
-            student.contact_phone = student.contact_phone or self._clean(
-                payload.contact_phone
-            )
-            student.guardian_name = student.guardian_name or self._clean(
-                payload.guardian_name
-            )
-            student.portal_enabled = True
-            student.password_hash = self._password_hasher.hash(payload.password)
-
-        raw_token, expires_at = self._create_session(student)
-        self._session.commit()
-        return student, raw_token, expires_at
 
     def login(self, email: str, password: str) -> tuple[Student, str, datetime]:
         student = self._get_student_by_email(self._normalize_email(email))

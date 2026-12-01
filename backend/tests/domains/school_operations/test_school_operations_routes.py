@@ -69,6 +69,18 @@ def login(client: TestClient) -> None:
     assert response.status_code == 200
 
 
+def claim_portal(client: TestClient, student_id: str, password: str) -> None:
+    """Issue a portal invite as the signed-in admin, then claim it as the student."""
+    invite = client.post(
+        f"/api/admin/school/students/{student_id}/portal-invite",
+        json={"base_url": "https://www.natyarasa.co.uk", "channels": ["email"]},
+    )
+    assert invite.status_code == 200, invite.text
+    token = parse_qs(urlparse(invite.json()["invite_url"]).query)["token"][0]
+    claim = client.post("/api/student/claim", json={"token": token, "password": password})
+    assert claim.status_code == 200, claim.text
+
+
 def create_program(client: TestClient, title: str = "Bharatanatyam Foundations") -> str:
     response = client.post(
         "/api/admin/school/programs",
@@ -372,41 +384,35 @@ def test_student_portal_lists_attendance_with_counts_and_terms(
         )
         assert response.status_code == 200
 
-    register_response = client.post(
-        "/api/student/register",
-        json={
-            "first_name": "Leela",
-            "last_name": "Nair",
-            "contact_email": "leela@example.com",
-            "password": "Student@1234",
-        },
-    )
+    claim_portal(client, student_id, "Student@1234")
     attendance_response = client.get("/api/student/attendance")
 
-    assert register_response.status_code == 200
     assert attendance_response.status_code == 200
     assert attendance_response.json()["attended_count"] == 1
     assert attendance_response.json()["missed_count"] == 1
     assert attendance_response.json()["attendance_records"][0]["term"] == "Term 3"
 
 
-def test_student_portal_registration_rejects_unknown_students(
-    client: TestClient,
-) -> None:
+def test_student_self_registration_is_not_available(client: TestClient) -> None:
+    # Knowing an enrolled student's email must not be enough to take over their portal.
+    login(client)
+    client.post(
+        "/api/admin/school/students",
+        json={"first_name": "Child", "contact_email": "parent@example.com"},
+    )
+    client.cookies.clear()
+
     response = client.post(
         "/api/student/register",
         json={
-            "first_name": "Unknown",
-            "contact_email": "unknown-student@example.com",
-            "password": "Student@1234",
+            "first_name": "Stranger",
+            "contact_email": "parent@example.com",
+            "password": "Stranger@1234",
         },
     )
 
-    assert response.status_code == 403
-    assert (
-        response.json()["detail"]["error"]["message"]
-        == "Portal access is only available for enrolled Natyarasa students."
-    )
+    assert response.status_code == 404
+    assert client.get("/api/student/me").status_code == 401
 
 
 def test_admin_invite_allows_student_to_claim_portal_login(

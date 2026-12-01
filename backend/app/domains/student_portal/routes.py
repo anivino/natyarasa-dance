@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from backend.app.core.config import Settings, get_settings
 from backend.app.db.session import get_db_session
+from backend.app.domains.auth.dependencies import auth_http_exception
 from backend.app.domains.auth.errors import AuthError
 from backend.app.domains.student_portal.schemas import (
     OkResponse,
@@ -13,7 +14,6 @@ from backend.app.domains.student_portal.schemas import (
     StudentPortalLoginRequest,
     StudentPortalPaymentsResponse,
     StudentPortalProfileUpdateRequest,
-    StudentPortalRegisterRequest,
     StudentPortalResponse,
 )
 from backend.app.domains.student_portal.service import (
@@ -46,10 +46,7 @@ def portal_http_exception(error: Exception) -> HTTPException:
             detail={"error": {"code": "student_portal_error", "message": error.message}},
         )
     if isinstance(error, AuthError):
-        return HTTPException(
-            status_code=error.status_code,
-            detail={"error": {"code": error.code, "message": error.message}},
-        )
+        return auth_http_exception(error)
     return HTTPException(status_code=400, detail=str(error))
 
 
@@ -68,21 +65,6 @@ def set_student_cookie(
         expires=expires_at,
         max_age=settings.auth_session_ttl_seconds,
     )
-
-
-@router.post("/register", response_model=StudentPortalResponse)
-def register(
-    payload: StudentPortalRegisterRequest,
-    response: Response,
-    service: StudentPortal,
-    settings: SettingsDep,
-) -> StudentPortalResponse:
-    try:
-        student, raw_token, expires_at = service.register(payload)
-    except (AuthError, StudentPortalError) as error:
-        raise portal_http_exception(error) from error
-    set_student_cookie(response, settings, raw_token, expires_at)
-    return StudentPortalResponse(student=student)
 
 
 @router.post("/login", response_model=StudentPortalResponse)

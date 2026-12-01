@@ -6,16 +6,6 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
 from backend.app.domains.school_operations.schemas import StudentAssignmentResponse
 
 
-class StudentPortalRegisterRequest(BaseModel):
-    first_name: str = Field(min_length=1, max_length=120)
-    last_name: str | None = Field(default=None, max_length=120)
-    preferred_name: str | None = Field(default=None, max_length=120)
-    contact_email: EmailStr
-    contact_phone: str | None = Field(default=None, max_length=80)
-    guardian_name: str | None = Field(default=None, max_length=200)
-    password: str = Field(min_length=8, max_length=128)
-
-
 class StudentPortalLoginRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)
