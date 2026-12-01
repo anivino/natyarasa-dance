@@ -48,6 +48,7 @@ from backend.app.domains.school_operations.schemas import (
     AttendanceRecordUpdateRequest,
     ClassCreateRequest,
     ClassReminderCreateRequest,
+    CommunicationReminderUpdateRequest,
     ClassUpdateRequest,
     ClassEnquiryCreateRequest,
     ClassEnquiryUpdateRequest,
@@ -310,6 +311,17 @@ class SchoolOperationsService:
 
     def list_reminders(self) -> list[CommunicationReminder]:
         return self._reminders.list()
+
+    def update_reminder(
+        self, reminder_id: str, payload: CommunicationReminderUpdateRequest
+    ) -> CommunicationReminder:
+        reminder = self._session.get(CommunicationReminder, reminder_id)
+        if reminder is None:
+            raise SchoolRecordNotFoundError("Reminder")
+        reminder.status = payload.status
+        if payload.status == "sent":
+            reminder.sent_at = self._now()
+        return self._commit(reminder)
 
     def create_class_reminders(
         self, payload: ClassReminderCreateRequest

@@ -4,6 +4,7 @@ import { ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import {
   Archive,
   CalendarClock,
+  CheckCheck,
   ClipboardCheck,
   ClipboardSignature,
   Clapperboard,
@@ -45,6 +46,7 @@ import {
   apiPost,
   getApiErrorMessage,
 } from "@/lib/api";
+import { reminderStatusLabel, whatsAppNumber } from "@/lib/notifications";
 
 type SectionKey =
   | "dashboard"
@@ -1005,6 +1007,16 @@ function RemindersScreen(props: CommonScreenProps) {
     return next.length ? next : channels;
   }
 
+  async function markSent(reminder: CommunicationReminder) {
+    props.setMessage("");
+    try {
+      await apiPatch(`/admin/school/reminders/${reminder.id}`, { status: "sent" });
+      await props.onChange();
+    } catch (caught) {
+      props.setMessage(getApiErrorMessage(caught));
+    }
+  }
+
   async function submitClassReminder() {
     props.setMessage("");
     if (!classReminder.class_id || !classReminder.subject || !classReminder.message) {
@@ -1014,16 +1026,11 @@ function RemindersScreen(props: CommonScreenProps) {
     try {
       const payload = {
         ...classReminder,
-        scheduled_for: classReminder.scheduled_for || null,
+        scheduled_for: toUtc(classReminder.scheduled_for),
         session_date: classReminder.session_date || null,
       };
-      const response = await apiPost<{
-        created_count: number;
-        skipped_count: number;
-      }>("/admin/school/reminders/class", payload);
-      props.setMessage(
-        `Created ${response.created_count} reminder(s). ${response.skipped_count} student(s) had no selected contact channel.`,
-      );
+      const response = await apiPost<QueuedMessages>("/admin/school/reminders/class", payload);
+      props.setMessage(queuedMessage(response));
       setClassReminder((current) => ({ ...current, message: "", session_date: "" }));
       await props.onChange();
     } catch (caught) {
@@ -1049,17 +1056,15 @@ function RemindersScreen(props: CommonScreenProps) {
       const payload = {
         ...announcement,
         class_id: announcement.audience === "class" ? announcement.class_id : null,
-        scheduled_for: announcement.scheduled_for || null,
+        scheduled_for: toUtc(announcement.scheduled_for),
         student_ids:
           announcement.audience === "students" ? announcement.student_ids : [],
       };
-      const response = await apiPost<{
-        created_count: number;
-        skipped_count: number;
-      }>("/admin/school/reminders/announcements", payload);
-      props.setMessage(
-        `Created ${response.created_count} notification(s). ${response.skipped_count} student(s) had no selected contact channel.`,
+      const response = await apiPost<QueuedMessages>(
+        "/admin/school/reminders/announcements",
+        payload,
       );
+      props.setMessage(queuedMessage(response));
       setAnnouncement((current) => ({ ...current, message: "", subject: "" }));
       await props.onChange();
     } catch (caught) {
@@ -1301,7 +1306,7 @@ function RemindersScreen(props: CommonScreenProps) {
             ["Channel", (row: CommunicationReminder) => row.channel],
             ["Recipient", (row: CommunicationReminder) => row.recipient],
             ["Subject", (row: CommunicationReminder) => row.subject],
-            ["Status", (row: CommunicationReminder) => row.status],
+            ["Status", (row: CommunicationReminder) => reminderStatusLabel(row.status)],
             [
               "Send",
               (row: CommunicationReminder) => {
@@ -1316,6 +1321,14 @@ function RemindersScreen(props: CommonScreenProps) {
               },
             ],
           ]}
+          extraAction={(row: CommunicationReminder) =>
+            row.status === "ready_to_send" ? (
+              <button className="icon-text-action" onClick={() => markSent(row)} type="button">
+                <CheckCheck size={15} />
+                Mark sent
+              </button>
+            ) : null
+          }
           records={props.reminders}
         />
       </div>
@@ -1628,13 +1641,34 @@ function displayStudent(student: Student | undefined) {
     .join(" ");
 }
 
+type QueuedMessages = {
+  created_count: number;
+  email_delivery_enabled: boolean;
+  skipped_count: number;
+};
+
+function queuedMessage(response: QueuedMessages) {
+  const email = response.email_delivery_enabled
+    ? "Emails go out automatically within a minute, or at the scheduled time."
+    : "Email sending is not set up yet, so emails stay in the outbox until you send them with Open.";
+  const skipped = response.skipped_count
+    ? ` ${response.skipped_count} student(s) have no contact details for the chosen channels.`
+    : "";
+  return `Queued ${response.created_count} message(s). ${email} WhatsApp messages: Open each one in the outbox, send it, then select Mark sent.${skipped}`;
+}
+
+// datetime-local gives local time without a zone; send UTC so British Summer Time is kept.
+function toUtc(localDateTime: string) {
+  return localDateTime ? new Date(localDateTime).toISOString() : null;
+}
+
 function notificationHref(reminder: CommunicationReminder) {
   const message = `${reminder.subject}\n\n${reminder.message}`;
   if (reminder.channel === "email") {
     return `mailto:${reminder.recipient}?subject=${encodeURIComponent(reminder.subject)}&body=${encodeURIComponent(reminder.message)}`;
   }
   if (reminder.channel === "whatsapp") {
-    const phone = reminder.recipient.replace(/[^\d]/g, "");
+    const phone = whatsAppNumber(reminder.recipient);
     if (!phone) return "";
     return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
   }

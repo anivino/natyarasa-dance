@@ -1,9 +1,18 @@
-# `docker compose up` starts the app: postgres, backend, frontend and the nightly
-# database backup (into BACKUP_DIR, ./backups by default; see README "Backups").
+# `docker compose up` starts the app: postgres, backend, frontend, the email worker
+# and the nightly database backup (into BACKUP_DIR, ./backups by default).
 # Public exposure is opt-in through the `public` Compose profile, which adds
 # caddy + cloudflared so Cloudflare Tunnel serves natyarasa.co.uk. Turn it on
 # with COMPOSE_PROFILES=public in the env file (see .env.public.example) or
 # with --profile public.
+# Outgoing email settings, shared by backend (to tell the admin whether emails go out
+# by themselves) and worker (which sends them). Empty host = emails stay queued.
+x-email-env: &email-env
+  NATYARASA_SMTP_HOST: ${NATYARASA_SMTP_HOST:-}
+  NATYARASA_SMTP_PORT: ${NATYARASA_SMTP_PORT:-465}
+  NATYARASA_SMTP_USERNAME: ${NATYARASA_SMTP_USERNAME:-}
+  NATYARASA_SMTP_PASSWORD: ${NATYARASA_SMTP_PASSWORD:-}
+  NATYARASA_SMTP_FROM: ${NATYARASA_SMTP_FROM:-}
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -51,6 +60,7 @@ services:
       NATYARASA_BOOTSTRAP_ADMIN_EMAIL: ${NATYARASA_BOOTSTRAP_ADMIN_EMAIL:?Set NATYARASA_BOOTSTRAP_ADMIN_EMAIL in your local env file}
       NATYARASA_BOOTSTRAP_ADMIN_PASSWORD: ${NATYARASA_BOOTSTRAP_ADMIN_PASSWORD:?Set NATYARASA_BOOTSTRAP_ADMIN_PASSWORD in your local env file}
       NATYARASA_BOOTSTRAP_ADMIN_DISPLAY_NAME: ${NATYARASA_BOOTSTRAP_ADMIN_DISPLAY_NAME:-Natyarasa Admin}
+      <<: *email-env
     depends_on:
       postgres:
         condition: service_healthy
@@ -60,6 +70,19 @@ services:
       sh -c "alembic upgrade head &&
              python -m backend.app.domains.auth.bootstrap &&
              uvicorn backend.app.main:app --host 0.0.0.0 --port 8000"
+
+  # Sends queued emails every minute (see README "Email and WhatsApp messages").
+  worker:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    environment:
+      NATYARASA_DATABASE_URL: postgresql+psycopg://natyarasa:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in your local env file}@postgres:5432/natyarasa
+      <<: *email-env
+    depends_on:
+      - backend
+    command: python -m backend.app.worker
 
   frontend:
     build:

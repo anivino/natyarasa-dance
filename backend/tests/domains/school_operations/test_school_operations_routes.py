@@ -524,6 +524,40 @@ def test_student_login_is_blocked_after_five_wrong_passwords(client: TestClient)
     assert attempt("Leela@12345") == 429
 
 
+def test_whatsapp_message_can_be_marked_sent_by_hand(client: TestClient) -> None:
+    login(client)
+    student = client.post(
+        "/api/admin/school/students",
+        json={"first_name": "Isha", "contact_phone": "07700 900456"},
+    )
+    created = client.post(
+        "/api/admin/school/reminders/announcements",
+        json={
+            "audience": "students",
+            "student_ids": [student.json()["id"]],
+            "channels": ["whatsapp"],
+            "category": "schedule",
+            "subject": "Hall change",
+            "message": "Saturday's class is in Studio 2.",
+        },
+    )
+    reminder_id = created.json()["reminders"][0]["id"]
+
+    marked = client.patch(f"/api/admin/school/reminders/{reminder_id}", json={"status": "sent"})
+    not_allowed = client.patch(
+        f"/api/admin/school/reminders/{reminder_id}", json={"status": "ready_to_send"}
+    )
+    missing = client.patch("/api/admin/school/reminders/no-such-id", json={"status": "sent"})
+
+    # No SMTP server is configured in tests, so the admin is told nothing goes out by itself.
+    assert created.json()["email_delivery_enabled"] is False
+    assert marked.status_code == 200
+    assert marked.json()["status"] == "sent"
+    assert marked.json()["sent_at"] is not None
+    assert not_allowed.status_code == 422
+    assert missing.status_code == 404
+
+
 def test_teachers_can_be_created_updated_listed_and_archived(
     client: TestClient,
 ) -> None:

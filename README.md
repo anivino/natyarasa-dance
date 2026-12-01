@@ -335,6 +335,23 @@ If the router still forwards ports `80` and `443` from an earlier setup, delete 
 - Use a fresh database or remove test enquiries and students before going public.
 - Do not expose the backend or database directly; public traffic should enter through the tunnel and Caddy.
 
+## Email and WhatsApp messages
+
+Announcements, class reminders and student portal invites are created from the admin **Reminders** and **Students** screens and land in the **Reminder outbox**.
+
+- **Email** is sent by the `worker` service within a minute, or at the scheduled time. The outbox shows each message as *Waiting to send*, *Sent* or *Failed*.
+- **WhatsApp** is sent by hand. Sending it automatically would need Meta business verification, approved templates and per-message fees. In the outbox, select **Open** to start WhatsApp with the message filled in, press send, then select **Mark sent**. UK numbers without a country code are treated as +44.
+- Consent-form notices and enquiry follow-up notes show as *Not sent (manual)*: they are reminders for the school, not messages that go out.
+
+### Set up email sending (Cloudflare Email Service)
+
+1. In the Cloudflare dashboard, turn on Email Sending for natyarasa.co.uk. Sending to any address (not just addresses verified in your account) needs the Workers Paid plan.
+2. Create an API token with the **Email Sending: Edit** permission.
+3. In `.env.public`, set `NATYARASA_SMTP_HOST=smtp.mx.cloudflare.net`, `NATYARASA_SMTP_PORT=465`, `NATYARASA_SMTP_USERNAME=api_token`, `NATYARASA_SMTP_PASSWORD=<the token>` and `NATYARASA_SMTP_FROM` (an address on natyarasa.co.uk).
+4. `docker compose --env-file .env.public up -d --build`, then `docker compose --env-file .env.public logs --tail 5 worker` should say `sending queued emails every 60s`.
+
+Any other SMTP provider works the same way; ports other than 465 use STARTTLS. If the server is down or the password is wrong, emails stay queued and are retried every minute; the worker log shows why.
+
 ## Backups
 
 The `backup` service dumps the whole database when it starts and then every 24 hours, into `BACKUP_DIR` (`./backups` by default), and keeps `BACKUP_KEEP_DAYS` days (30 by default). Each file is a `pg_dump` custom-format dump named `natyarasa-YYYYmmdd-HHMMSS.dump` (UTC), readable only by your user. A failed dump writes nothing and never deletes older backups.
@@ -348,11 +365,11 @@ The database itself lives in the `postgres-data` Docker volume. It survives rest
 ### Restore a backup
 
 ```sh
-docker compose --env-file .env.public stop backend frontend
+docker compose --env-file .env.public stop backend worker frontend
 docker compose --env-file .env.public exec -T postgres \
   pg_restore -U natyarasa -d natyarasa --clean --if-exists --no-owner \
   < backups/natyarasa-YYYYmmdd-HHMMSS.dump
-docker compose --env-file .env.public start backend frontend
+docker compose --env-file .env.public start backend worker frontend
 ```
 
 ### Move the site to another Mac
@@ -730,6 +747,7 @@ Backend environment variables use the `NATYARASA_` prefix:
 - `NATYARASA_BOOTSTRAP_ADMIN_EMAIL` - optional admin email to create when bootstrapping a new local database.
 - `NATYARASA_BOOTSTRAP_ADMIN_PASSWORD` - optional admin password used by the bootstrap command.
 - `NATYARASA_BOOTSTRAP_ADMIN_DISPLAY_NAME` - optional display name for the bootstrap admin.
+- `NATYARASA_SMTP_HOST`, `NATYARASA_SMTP_PORT`, `NATYARASA_SMTP_USERNAME`, `NATYARASA_SMTP_PASSWORD`, `NATYARASA_SMTP_FROM` - outgoing email; see [Email and WhatsApp messages](#email-and-whatsapp-messages). Emails stay queued while the host or from address is empty.
 
 Frontend environment variables:
 
