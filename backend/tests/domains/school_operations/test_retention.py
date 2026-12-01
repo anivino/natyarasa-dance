@@ -10,9 +10,11 @@ from backend.app.db.base import Base
 from backend.app.domains.payments.models import PaymentPeriod, StudentPayment
 from backend.app.domains.school_operations.errors import SchoolRecordNotFoundError
 from backend.app.domains.school_operations.models import (
+    AttendanceRecord,
     ClassEnquiry,
     CommunicationReminder,
     ConsentForm,
+    DanceClass,
     RegistrationRecord,
     Student,
     StudentPortalInvite,
@@ -86,7 +88,8 @@ def test_erase_student_clears_personal_details_but_keeps_payments(session: Sessi
         portal_enabled=True, status="active",
     )
     period = PaymentPeriod(label="Autumn 2026", period_type="term")
-    session.add_all([student, period])
+    dance_class = DanceClass(name="Bharatanatyam Juniors", schedule_label="Saturdays 10:00")
+    session.add_all([student, period, dance_class])
     session.flush()
     session.add_all([
         StudentSession(student_id=student.id, session_token_hash="t1", expires_at=NOW),
@@ -100,6 +103,10 @@ def test_erase_student_clears_personal_details_but_keeps_payments(session: Sessi
         StudentPayment(
             student_id=student.id, payment_period_id=period.id, amount_due=Decimal("45.00"),
             status="paid", paid_on=date(2026, 10, 1),
+        ),
+        AttendanceRecord(
+            student_id=student.id, class_id=dance_class.id, session_date=date(2026, 10, 3),
+            status="excused", notes="Felt unwell",
         ),
     ])
     session.commit()
@@ -115,6 +122,9 @@ def test_erase_student_clears_personal_details_but_keeps_payments(session: Sessi
     for model in (StudentSession, StudentPortalInvite, CommunicationReminder, ConsentForm, RegistrationRecord):
         assert count(session, model, student_id=student.id) == 0, model.__name__
     assert count(session, StudentPayment, student_id=student.id) == 1
+    # Attendance stays for the class register, but free-text notes about the child go.
+    attendance = session.scalars(select(AttendanceRecord).filter_by(student_id=student.id)).all()
+    assert [(row.status, row.notes) for row in attendance] == [("excused", None)]
 
 
 def test_erase_unknown_student_says_so(session: Session) -> None:

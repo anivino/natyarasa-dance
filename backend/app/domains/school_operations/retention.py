@@ -5,18 +5,19 @@
 - A deletion request is handled from the command line:
     python -m backend.app.domains.school_operations.retention erase-student <id>
     python -m backend.app.domains.school_operations.retention erase-enquiry <id>
-  Erasing a student keeps payment and attendance records (payments must be kept
-  for tax) but removes everything that identifies the student.
+  Erasing a student keeps payment records (kept for tax) and attendance marks,
+  but removes everything that identifies the student, including attendance notes.
 """
 
 import argparse
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from backend.app.domains.school_operations.errors import SchoolRecordNotFoundError
 from backend.app.domains.school_operations.models import (
+    AttendanceRecord,
     ClassEnquiry,
     CommunicationReminder,
     ConsentForm,
@@ -63,6 +64,9 @@ def erase_student(session: Session, student_id: str) -> None:
         raise SchoolRecordNotFoundError("Student")
     for model in (StudentSession, StudentPortalInvite, CommunicationReminder, ConsentForm, RegistrationRecord):
         session.execute(delete(model).where(model.student_id == student_id))
+    session.execute(
+        update(AttendanceRecord).where(AttendanceRecord.student_id == student_id).values(notes=None)
+    )
     student.first_name = "Erased"
     for field in (
         "last_name", "preferred_name", "contact_email", "contact_phone",

@@ -261,7 +261,7 @@ docker compose --env-file .env.public exec backend \
   python -m backend.app.domains.school_operations.retention erase-student <id>
 ```
 
-  Use `class_enquiries` and `erase-enquiry` for an enquiry. Erasing a student removes their names, contact details, notes, portal login, messages, consent forms and registration records, and archives them. Payment and attendance records stay, because payments must be kept for tax. Nightly backups keep the old record until they age out after `BACKUP_KEEP_DAYS` days, so say so when you reply to the person.
+  Use `class_enquiries` and `erase-enquiry` for an enquiry. Erasing a student removes their names, contact details, notes, portal login, messages, consent forms and registration records, and archives them. Attendance marks stay but their notes are cleared. Payment records stay, including their notes and change history, because payments must be kept for tax, so keep personal details out of payment notes. Nightly backups keep the old record until they age out after `BACKUP_KEEP_DAYS` days, so say so when you reply to the person.
 
 ## Public Exposure With Cloudflare Tunnel
 
