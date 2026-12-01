@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from datetime import date
 
+from backend.app.core.config import Settings, get_settings
 from backend.app.db.session import get_db_session
 from backend.app.domains.auth.dependencies import get_current_admin
 from backend.app.domains.auth.models import AdminUser
@@ -25,6 +26,8 @@ from backend.app.domains.school_operations.schemas import (
     ClassReminderCreateRequest,
     CommunicationReminderCreatedResponse,
     CommunicationReminderListResponse,
+    CommunicationReminderResponse,
+    CommunicationReminderUpdateRequest,
     ConsentFormListResponse,
     DanceOptionCreateRequest,
     DanceOptionListResponse,
@@ -524,11 +527,28 @@ def list_reminders(
     return CommunicationReminderListResponse(reminders=service.list_reminders())
 
 
+@router.patch("/reminders/{reminder_id}", response_model=CommunicationReminderResponse)
+def update_reminder(
+    reminder_id: str,
+    payload: CommunicationReminderUpdateRequest,
+    current_admin: CurrentAdmin,
+    service: SchoolService,
+) -> CommunicationReminderResponse:
+    _ = current_admin
+    try:
+        return CommunicationReminderResponse.model_validate(
+            service.update_reminder(reminder_id, payload)
+        )
+    except SchoolOperationsError as error:
+        raise school_http_exception(error) from error
+
+
 @router.post("/reminders/class", response_model=CommunicationReminderCreatedResponse)
 def create_class_reminders(
     payload: ClassReminderCreateRequest,
     current_admin: CurrentAdmin,
     service: SchoolService,
+    settings: Annotated[Settings, Depends(get_settings)],
 ) -> CommunicationReminderCreatedResponse:
     _ = current_admin
     try:
@@ -539,6 +559,7 @@ def create_class_reminders(
         reminders=reminders,
         created_count=len(reminders),
         skipped_count=skipped_count,
+        email_delivery_enabled=settings.email_enabled,
     )
 
 
@@ -550,6 +571,7 @@ def create_announcement(
     payload: AnnouncementCreateRequest,
     current_admin: CurrentAdmin,
     service: SchoolService,
+    settings: Annotated[Settings, Depends(get_settings)],
 ) -> CommunicationReminderCreatedResponse:
     _ = current_admin
     try:
@@ -560,6 +582,7 @@ def create_announcement(
         reminders=reminders,
         created_count=len(reminders),
         skipped_count=skipped_count,
+        email_delivery_enabled=settings.email_enabled,
     )
 
 

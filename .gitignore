@@ -8,6 +8,7 @@ natyarasa-dev.db
 *.sqlite
 *.sqlite3
 node_modules/
+*.tsbuildinfo
 *.egg-info/
 
 # Local secrets and machine-specific environment files
@@ -32,3 +33,6 @@ coverage/
 .DS_Store
 deploy/caddy/data/
 deploy/caddy/config/
+
+# Database backups (student records): never commit them
+backups/

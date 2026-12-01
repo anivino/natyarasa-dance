@@ -22,7 +22,6 @@ from backend.app.domains.student_portal.schemas import (
     StudentPortalAttendanceRecord,
     StudentPortalPayment,
     StudentPortalProfileUpdateRequest,
-    StudentPortalRegisterRequest,
 )
 
 
@@ -31,6 +30,21 @@ class StudentPortalError(Exception):
         self.message = message
         self.status_code = status_code
         super().__init__(message)
+
+
+class StudentChoiceRequired(StudentPortalError):
+    """Several children share the email and the password; the parent must pick one."""
+
+    def __init__(self, students: list[Student]) -> None:
+        super().__init__("Choose which student to sign in as.", 409)
+        self.students = [
+            {"id": student.id, "name": display_name(student)} for student in students
+        ]
+
+
+def display_name(student: Student) -> str:
+    names = [student.preferred_name or student.first_name, student.last_name]
+    return " ".join(name for name in names if name) or "Student"
 
 
 class StudentPortalService:
@@ -46,49 +60,29 @@ class StudentPortalService:
         self._password_hasher = password_hasher or PasswordHasher()
         self._token_generator = token_generator or SessionTokenGenerator()
 
-    def register(
-        self, payload: StudentPortalRegisterRequest
+    def login(
+        self, email: str, password: str, student_id: str | None = None
     ) -> tuple[Student, str, datetime]:
-        email = self._normalize_email(payload.contact_email)
-        student = self._get_student_by_email(email)
-        if student and student.portal_enabled and student.password_hash:
-            raise StudentPortalError("A portal account already exists for this email.", 409)
-
-        if student is None:
-            raise StudentPortalError(
-                "Portal access is only available for enrolled Natyarasa students.",
-                403,
+        # Siblings may share a parent's email, so match on the password, not the email alone.
+        candidates = self._session.scalars(
+            select(Student).where(
+                Student.contact_email == self._normalize_email(email),
+                Student.status == ACTIVE_STATUS,
+                Student.portal_enabled.is_(True),
+                Student.password_hash.is_not(None),
             )
-        else:
-            student.first_name = student.first_name or payload.first_name.strip()
-            student.last_name = student.last_name or self._clean(payload.last_name)
-            student.preferred_name = student.preferred_name or self._clean(
-                payload.preferred_name
-            )
-            student.contact_email = email
-            student.contact_phone = student.contact_phone or self._clean(
-                payload.contact_phone
-            )
-            student.guardian_name = student.guardian_name or self._clean(
-                payload.guardian_name
-            )
-            student.portal_enabled = True
-            student.password_hash = self._password_hasher.hash(payload.password)
-
-        raw_token, expires_at = self._create_session(student)
-        self._session.commit()
-        return student, raw_token, expires_at
-
-    def login(self, email: str, password: str) -> tuple[Student, str, datetime]:
-        student = self._get_student_by_email(self._normalize_email(email))
-        if (
-            student is None
-            or student.status != ACTIVE_STATUS
-            or not student.portal_enabled
-            or student.password_hash is None
-            or not self._password_hasher.verify(password, student.password_hash)
-        ):
+        ).all()
+        matches = [
+            student
+            for student in candidates
+            if (student_id is None or student.id == student_id)
+            and self._password_hasher.verify(password, student.password_hash)
+        ]
+        if not matches:
             raise InvalidCredentialsError()
+        if len(matches) > 1:
+            raise StudentChoiceRequired(matches)
+        student = matches[0]
 
         raw_token, expires_at = self._create_session(student)
         self._session.commit()
@@ -155,12 +149,8 @@ class StudentPortalService:
         self, student: Student, payload: StudentPortalProfileUpdateRequest
     ) -> Student:
         changes = payload.model_dump(exclude_unset=True)
-        if "contact_email" in changes and changes["contact_email"] is not None:
-            email = self._normalize_email(changes["contact_email"])
-            existing = self._get_student_by_email(email)
-            if existing is not None and existing.id != student.id:
-                raise StudentPortalError("That email is already used by another student.", 409)
-            changes["contact_email"] = email
+        if changes.get("contact_email") is not None:
+            changes["contact_email"] = self._normalize_email(changes["contact_email"])
 
         for key, value in changes.items():
             setattr(student, key, self._clean(value) if isinstance(value, str) else value)
@@ -292,13 +282,6 @@ class StudentPortalService:
         if student_session is None:
             raise AuthRequiredError()
         return student_session
-
-    def _get_student_by_email(self, email: str) -> Student | None:
-        return self._session.scalar(
-            select(Student)
-            .where(Student.contact_email == email)
-            .options(selectinload(Student.assignments))
-        )
 
     @staticmethod
     def _normalize_email(email: str) -> str:

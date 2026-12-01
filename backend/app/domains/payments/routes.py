@@ -186,10 +186,9 @@ def upsert_student_payment(
     current_admin: CurrentAdmin,
     service: Payments,
 ) -> StudentPaymentResponse:
-    _ = current_admin
     try:
         return StudentPaymentResponse.model_validate(
-            service.upsert_student_payment(payload)
+            service.upsert_student_payment(payload, current_admin.id)
         )
     except PaymentError as error:
         raise payment_http_exception(error) from error
@@ -205,10 +204,11 @@ def update_student_payment(
     current_admin: CurrentAdmin,
     service: Payments,
 ) -> StudentPaymentResponse:
-    _ = current_admin
     try:
         return StudentPaymentResponse.model_validate(
-            service.update_student_payment(student_payment_id, payload)
+            service.update_student_payment(
+                student_payment_id, payload, current_admin.id
+            )
         )
     except PaymentError as error:
         raise payment_http_exception(error) from error

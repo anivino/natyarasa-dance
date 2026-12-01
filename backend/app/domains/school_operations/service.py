@@ -48,6 +48,7 @@ from backend.app.domains.school_operations.schemas import (
     AttendanceRecordUpdateRequest,
     ClassCreateRequest,
     ClassReminderCreateRequest,
+    CommunicationReminderUpdateRequest,
     ClassUpdateRequest,
     ClassEnquiryCreateRequest,
     ClassEnquiryUpdateRequest,
@@ -311,6 +312,17 @@ class SchoolOperationsService:
     def list_reminders(self) -> list[CommunicationReminder]:
         return self._reminders.list()
 
+    def update_reminder(
+        self, reminder_id: str, payload: CommunicationReminderUpdateRequest
+    ) -> CommunicationReminder:
+        reminder = self._session.get(CommunicationReminder, reminder_id)
+        if reminder is None:
+            raise SchoolRecordNotFoundError("Reminder")
+        reminder.status = payload.status
+        if payload.status == "sent":
+            reminder.sent_at = self._now()
+        return self._commit(reminder)
+
     def create_class_reminders(
         self, payload: ClassReminderCreateRequest
     ) -> tuple[list[CommunicationReminder], int]:
@@ -385,7 +397,7 @@ class SchoolOperationsService:
         self._session.flush()
 
         base_url = payload.base_url.rstrip("/")
-        invite_url = f"{base_url}/student/claim?{urlencode({'token': issued_token.raw})}"
+        invite_url = f"{base_url}/student?{urlencode({'token': issued_token.raw})}"
         message = (
             "Your Natyarasa student portal is ready. "
             f"Use this secure one-time link to create your password: {invite_url}\n\n"

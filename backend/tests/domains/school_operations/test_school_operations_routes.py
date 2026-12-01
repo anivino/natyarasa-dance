@@ -69,6 +69,18 @@ def login(client: TestClient) -> None:
     assert response.status_code == 200
 
 
+def claim_portal(client: TestClient, student_id: str, password: str) -> None:
+    """Issue a portal invite as the signed-in admin, then claim it as the student."""
+    invite = client.post(
+        f"/api/admin/school/students/{student_id}/portal-invite",
+        json={"base_url": "https://www.natyarasa.co.uk", "channels": ["email"]},
+    )
+    assert invite.status_code == 200, invite.text
+    token = parse_qs(urlparse(invite.json()["invite_url"]).query)["token"][0]
+    claim = client.post("/api/student/claim", json={"token": token, "password": password})
+    assert claim.status_code == 200, claim.text
+
+
 def create_program(client: TestClient, title: str = "Bharatanatyam Foundations") -> str:
     response = client.post(
         "/api/admin/school/programs",
@@ -372,41 +384,35 @@ def test_student_portal_lists_attendance_with_counts_and_terms(
         )
         assert response.status_code == 200
 
-    register_response = client.post(
-        "/api/student/register",
-        json={
-            "first_name": "Leela",
-            "last_name": "Nair",
-            "contact_email": "leela@example.com",
-            "password": "Student@1234",
-        },
-    )
+    claim_portal(client, student_id, "Student@1234")
     attendance_response = client.get("/api/student/attendance")
 
-    assert register_response.status_code == 200
     assert attendance_response.status_code == 200
     assert attendance_response.json()["attended_count"] == 1
     assert attendance_response.json()["missed_count"] == 1
     assert attendance_response.json()["attendance_records"][0]["term"] == "Term 3"
 
 
-def test_student_portal_registration_rejects_unknown_students(
-    client: TestClient,
-) -> None:
+def test_student_self_registration_is_not_available(client: TestClient) -> None:
+    # Knowing an enrolled student's email must not be enough to take over their portal.
+    login(client)
+    client.post(
+        "/api/admin/school/students",
+        json={"first_name": "Child", "contact_email": "parent@example.com"},
+    )
+    client.cookies.clear()
+
     response = client.post(
         "/api/student/register",
         json={
-            "first_name": "Unknown",
-            "contact_email": "unknown-student@example.com",
-            "password": "Student@1234",
+            "first_name": "Stranger",
+            "contact_email": "parent@example.com",
+            "password": "Stranger@1234",
         },
     )
 
-    assert response.status_code == 403
-    assert (
-        response.json()["detail"]["error"]["message"]
-        == "Portal access is only available for enrolled Natyarasa students."
-    )
+    assert response.status_code == 404
+    assert client.get("/api/student/me").status_code == 401
 
 
 def test_admin_invite_allows_student_to_claim_portal_login(
@@ -429,7 +435,8 @@ def test_admin_invite_allows_student_to_claim_portal_login(
             "channels": ["email", "whatsapp"],
         },
     )
-    token = parse_qs(urlparse(invite_response.json()["invite_url"]).query)["token"][0]
+    invite_url = urlparse(invite_response.json()["invite_url"])
+    token = parse_qs(invite_url.query)["token"][0]
     claim_response = client.post(
         "/api/student/claim",
         json={"token": token, "password": "Student@1234"},
@@ -446,10 +453,109 @@ def test_admin_invite_allows_student_to_claim_portal_login(
     assert student_response.status_code == 200
     assert invite_response.status_code == 200
     assert invite_response.json()["created_count"] == 2
+    # The student page that claims invites lives at /student; /student/claim is a 404.
+    assert (invite_url.netloc, invite_url.path) == ("www.natyarasa.co.uk", "/student")
     assert claim_response.status_code == 200
     assert claim_response.json()["student"]["portal_enabled"] is True
     assert login_response.status_code == 200
     assert reused_response.status_code == 410
+
+
+def test_siblings_sharing_an_email_can_each_sign_in(client: TestClient) -> None:
+    login(client)
+    ids = {}
+    for name in ("Asha", "Bala", "Chitra"):
+        email = "other@example.com" if name == "Chitra" else "family@example.com"
+        response = client.post(
+            "/api/admin/school/students", json={"first_name": name, "contact_email": email}
+        )
+        ids[name] = response.json()["id"]
+    claim_portal(client, ids["Asha"], "Asha@12345")
+    claim_portal(client, ids["Bala"], "Bala@12345")
+    claim_portal(client, ids["Chitra"], "Chitra@1234")
+
+    def sign_in(password: str, **extra: str):
+        client.cookies.clear()
+        return client.post(
+            "/api/student/login",
+            json={"email": "family@example.com", "password": password, **extra},
+        )
+
+    # Different passwords: each one opens its own child.
+    assert sign_in("Asha@12345").json()["student"]["first_name"] == "Asha"
+    assert sign_in("Bala@12345").json()["student"]["first_name"] == "Bala"
+    assert sign_in("Wrong@12345").status_code == 401
+
+    # Same password for both: the parent must pick, never silently get one child.
+    login(client)
+    claim_portal(client, ids["Bala"], "Asha@12345")
+    choice = sign_in("Asha@12345")
+    assert choice.status_code == 409
+    students = choice.json()["detail"]["error"]["students"]
+    assert sorted(student["name"] for student in students) == ["Asha", "Bala"]
+    assert client.get("/api/student/me").status_code == 401
+    picked = sign_in("Asha@12345", student_id=ids["Bala"])
+    assert picked.status_code == 200
+    assert picked.json()["student"]["first_name"] == "Bala"
+
+    # A child may use the family email even though a sibling already does.
+    client.cookies.clear()
+    client.post("/api/student/login", json={"email": "other@example.com", "password": "Chitra@1234"})
+    moved = client.patch("/api/student/me", json={"contact_email": "family@example.com"})
+    assert moved.status_code == 200
+
+
+def test_student_login_is_blocked_after_five_wrong_passwords(client: TestClient) -> None:
+    login(client)
+    student = client.post(
+        "/api/admin/school/students",
+        json={"first_name": "Leela", "contact_email": "leela-limit@example.com"},
+    )
+    claim_portal(client, student.json()["id"], "Leela@12345")
+    client.cookies.clear()
+
+    def attempt(password: str) -> int:
+        return client.post(
+            "/api/student/login",
+            json={"email": "leela-limit@example.com", "password": password},
+        ).status_code
+
+    assert [attempt("Wrong@12345") for _ in range(5)] == [401] * 5
+    assert attempt("Leela@12345") == 429
+
+
+def test_whatsapp_message_can_be_marked_sent_by_hand(client: TestClient) -> None:
+    login(client)
+    student = client.post(
+        "/api/admin/school/students",
+        json={"first_name": "Isha", "contact_phone": "07700 900456"},
+    )
+    created = client.post(
+        "/api/admin/school/reminders/announcements",
+        json={
+            "audience": "students",
+            "student_ids": [student.json()["id"]],
+            "channels": ["whatsapp"],
+            "category": "schedule",
+            "subject": "Hall change",
+            "message": "Saturday's class is in Studio 2.",
+        },
+    )
+    reminder_id = created.json()["reminders"][0]["id"]
+
+    marked = client.patch(f"/api/admin/school/reminders/{reminder_id}", json={"status": "sent"})
+    not_allowed = client.patch(
+        f"/api/admin/school/reminders/{reminder_id}", json={"status": "ready_to_send"}
+    )
+    missing = client.patch("/api/admin/school/reminders/no-such-id", json={"status": "sent"})
+
+    # No SMTP server is configured in tests, so the admin is told nothing goes out by itself.
+    assert created.json()["email_delivery_enabled"] is False
+    assert marked.status_code == 200
+    assert marked.json()["status"] == "sent"
+    assert marked.json()["sent_at"] is not None
+    assert not_allowed.status_code == 422
+    assert missing.status_code == 404
 
 
 def test_teachers_can_be_created_updated_listed_and_archived(

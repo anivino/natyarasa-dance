@@ -13,7 +13,7 @@ Natyarasa School Platform is a FastAPI and Next.js application for Natyarasa Sch
 ## Prerequisites
 
 - Python 3.11 or newer.
-- Node.js 20 or newer for the frontend.
+- Node.js 24 (LTS) for the frontend; Node 20 no longer gets security fixes.
 - Docker for container builds.
 - Docker Compose for local container orchestration.
 - `kubectl` and Helm 3 for Kubernetes deployment.
@@ -84,7 +84,7 @@ uvicorn backend.app.main:app --reload --host 0.0.0.0 --port 8000
 6. Install frontend dependencies.
 
 ```bash
-npm install --prefix frontend
+npm ci --prefix frontend
 ```
 
 7. Create the frontend environment file.
@@ -249,6 +249,20 @@ widgets or web fonts loaded from another company. Before adding one:
 Keep `/cookies` in step with the backend: a test compares the cookie names on that page with
 `backend/app/core/config.py`.
 
+### Retention and deletion requests
+
+- The `worker` service deletes enquiries that did not lead to joining (status other than *Joined*) 12 months after they were last updated, matching the privacy page. Keep `ENQUIRY_RETENTION_DAYS` in `backend/app/domains/school_operations/retention.py` in step with `enquiryRetentionMonths` in `frontend/lib/site-content.ts`.
+- To handle a deletion request, find the record's id, then erase it:
+
+```sh
+docker compose --env-file .env.public exec postgres psql -U natyarasa -c \
+  "select id, first_name, last_name, contact_email from students where contact_email = 'parent@example.com'"
+docker compose --env-file .env.public exec backend \
+  python -m backend.app.domains.school_operations.retention erase-student <id>
+```
+
+  Use `class_enquiries` and `erase-enquiry` for an enquiry. Erasing a student removes their names, contact details, notes, portal login, messages, consent forms and registration records, and archives them. Attendance marks stay but their notes are cleared. Payment records stay, including their notes and change history, because payments must be kept for tax, so keep personal details out of payment notes. Nightly backups keep the old record until they age out after `BACKUP_KEEP_DAYS` days, so say so when you reply to the person.
+
 ## Public Exposure With Cloudflare Tunnel
 
 `natyarasa.co.uk` is published through a Cloudflare Tunnel. The `cloudflared` container makes an outbound connection to Cloudflare and passes requests to Caddy on the Compose network, so:
@@ -327,12 +341,56 @@ If the router still forwards ports `80` and `443` from an earlier setup, delete 
 ### Operating Notes
 
 - All services restart automatically when Docker starts, so the site comes back after a reboot once Docker is running.
+- The database is backed up every night; see [Backups](#backups). Never run `docker compose down -v` on the live machine: it deletes the database.
 - Check Caddy locally, without the tunnel, at `http://localhost:8080`.
 - Stop public exposure but keep the app running: `docker compose --env-file .env.public stop cloudflared caddy`.
 - If `cloudflared` keeps restarting, `CLOUDFLARE_TUNNEL_TOKEN` is empty or wrong. Compose cannot enforce it, because a required value would also break plain `docker compose up`.
 - Use a strong `NATYARASA_BOOTSTRAP_ADMIN_PASSWORD`, and keep `NATYARASA_AUTH_COOKIE_SECURE=true` so admin session cookies are only sent over HTTPS.
 - Use a fresh database or remove test enquiries and students before going public.
 - Do not expose the backend or database directly; public traffic should enter through the tunnel and Caddy.
+
+## Email and WhatsApp messages
+
+Announcements, class reminders and student portal invites are created from the admin **Reminders** and **Students** screens and land in the **Reminder outbox**.
+
+- **Email** is sent by the `worker` service within a minute, or at the scheduled time. The outbox shows each message as *Waiting to send*, *Sent* or *Failed*.
+- **WhatsApp** is sent by hand. Sending it automatically would need Meta business verification, approved templates and per-message fees. In the outbox, select **Open** to start WhatsApp with the message filled in, press send, then select **Mark sent**. UK numbers without a country code are treated as +44.
+- Consent-form notices and enquiry follow-up notes show as *Not sent (manual)*: they are reminders for the school, not messages that go out.
+
+### Set up email sending (Cloudflare Email Service)
+
+1. In the Cloudflare dashboard, turn on Email Sending for natyarasa.co.uk. Sending to any address (not just addresses verified in your account) needs the Workers Paid plan.
+2. Create an API token with the **Email Sending: Edit** permission.
+3. In `.env.public`, set `NATYARASA_SMTP_HOST=smtp.mx.cloudflare.net`, `NATYARASA_SMTP_PORT=465`, `NATYARASA_SMTP_USERNAME=api_token`, `NATYARASA_SMTP_PASSWORD=<the token>` and `NATYARASA_SMTP_FROM` (an address on natyarasa.co.uk).
+4. `docker compose --env-file .env.public up -d --build`, then `docker compose --env-file .env.public logs --tail 5 worker` should say `sending queued emails every 60s`.
+
+Any other SMTP provider works the same way; ports other than 465 use STARTTLS. If the server is down or the password is wrong, emails stay queued and are retried every minute; the worker log shows why.
+
+## Backups
+
+The `backup` service dumps the whole database when it starts and then every 24 hours, into `BACKUP_DIR` (`./backups` by default), and keeps `BACKUP_KEEP_DAYS` days (30 by default). Each file is a `pg_dump` custom-format dump named `natyarasa-YYYYmmdd-HHMMSS.dump` (UTC), readable only by your user. A failed dump writes nothing and never deletes older backups.
+
+The database itself lives in the `postgres-data` Docker volume. It survives restarts, rebuilds and `docker compose down`, but **not** `docker compose down -v`, a Docker Desktop reset or uninstall, or losing the Mac. That is what the dumps are for.
+
+- **Take a backup now:** `docker compose --env-file .env.public restart backup`, then `docker compose --env-file .env.public logs --tail 1 backup` should say `Backup written`.
+- **Keep a copy off the Mac:** files in `./backups` protect against mistakes, not against losing the Mac. Set `BACKUP_DIR` to a folder that is copied elsewhere, such as one Time Machine backs up to an external drive. The dumps contain children's records and password hashes, so keep them somewhere only you control (FileVault keeps the Mac's own copy encrypted).
+- **Check it is working:** the newest file in the backup folder should be less than a day old.
+
+### Restore a backup
+
+```sh
+docker compose --env-file .env.public stop backend worker frontend
+docker compose --env-file .env.public exec -T postgres \
+  pg_restore -U natyarasa -d natyarasa --clean --if-exists --no-owner \
+  < backups/natyarasa-YYYYmmdd-HHMMSS.dump
+docker compose --env-file .env.public start backend worker frontend
+```
+
+### Move the site to another Mac
+
+1. On the old Mac, take a final backup (above), then stop everything with `docker compose --env-file .env.public down`. Do **not** add `-v`. Stop the old Mac before the new one starts, so the tunnel never sends visitors to two databases.
+2. Copy the newest dump and `.env.public` to the new Mac (AirDrop or a USB drive; not email).
+3. On the new Mac, in the cloned repository: `docker compose --env-file .env.public up -d postgres`, restore the dump with the `pg_restore` command above, then `docker compose --env-file .env.public up -d --build`.
 
 ## Domain Notes for Managed Deployments
 
@@ -703,6 +761,7 @@ Backend environment variables use the `NATYARASA_` prefix:
 - `NATYARASA_BOOTSTRAP_ADMIN_EMAIL` - optional admin email to create when bootstrapping a new local database.
 - `NATYARASA_BOOTSTRAP_ADMIN_PASSWORD` - optional admin password used by the bootstrap command.
 - `NATYARASA_BOOTSTRAP_ADMIN_DISPLAY_NAME` - optional display name for the bootstrap admin.
+- `NATYARASA_SMTP_HOST`, `NATYARASA_SMTP_PORT`, `NATYARASA_SMTP_USERNAME`, `NATYARASA_SMTP_PASSWORD`, `NATYARASA_SMTP_FROM` - outgoing email; see [Email and WhatsApp messages](#email-and-whatsapp-messages). Emails stay queued while the host or from address is empty.
 
 Frontend environment variables:
 
@@ -712,6 +771,8 @@ Docker Compose variables for public exposure, set in `.env.public`:
 
 - `COMPOSE_PROFILES` - `public` starts Caddy and the Cloudflare Tunnel.
 - `CLOUDFLARE_TUNNEL_TOKEN` - token of the Cloudflare Tunnel that serves the domain.
+- `BACKUP_DIR` - folder on this machine for the nightly database dumps (default `./backups`).
+- `BACKUP_KEEP_DAYS` - how many days of dumps to keep (default 30).
 
 ## Production Notes
 

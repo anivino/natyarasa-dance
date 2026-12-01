@@ -6,6 +6,7 @@ from backend.app.domains.payments.models import (
     PaymentOption,
     PaymentPeriod,
     StudentPayment,
+    StudentPaymentChange,
 )
 
 
@@ -86,6 +87,7 @@ class StudentPaymentRepository:
         statement = select(StudentPayment).options(
             selectinload(StudentPayment.payment_period),
             selectinload(StudentPayment.payment_option),
+            selectinload(StudentPayment.changes).selectinload(StudentPaymentChange.admin_user),
         )
         if student_id is not None:
             statement = statement.where(StudentPayment.student_id == student_id)

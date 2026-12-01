@@ -1,11 +1,21 @@
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from uuid import uuid4
 
-from sqlalchemy import Date, DateTime, ForeignKey, Numeric, String, UniqueConstraint, func
+from sqlalchemy import (
+    JSON,
+    Date,
+    DateTime,
+    ForeignKey,
+    Numeric,
+    String,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.app.db.base import Base
+from backend.app.domains.auth.models import AdminUser
 from backend.app.domains.school_operations.models import Student
 
 
@@ -116,3 +126,32 @@ class StudentPayment(Base):
     payment_option: Mapped[PaymentOption | None] = relationship(
         back_populates="student_payments"
     )
+    changes: Mapped[list["StudentPaymentChange"]] = relationship(
+        cascade="all, delete-orphan",
+        order_by="StudentPaymentChange.created_at.desc()",
+    )
+
+
+class StudentPaymentChange(Base):
+    """Who changed a payment record, when, and what: {field: [old, new]}."""
+
+    __tablename__ = "student_payment_changes"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    student_payment_id: Mapped[str] = mapped_column(
+        ForeignKey("student_payments.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    admin_user_id: Mapped[str | None] = mapped_column(
+        ForeignKey("admin_users.id", ondelete="SET NULL")
+    )
+    changes: Mapped[dict] = mapped_column(JSON, nullable=False)
+    # Set in Python: microsecond timestamps keep the history in order.
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC), nullable=False
+    )
+
+    admin_user: Mapped[AdminUser | None] = relationship()
+
+    @property
+    def changed_by(self) -> str | None:
+        return self.admin_user.display_name if self.admin_user else None

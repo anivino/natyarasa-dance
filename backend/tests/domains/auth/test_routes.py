@@ -114,3 +114,37 @@ def test_logout_revokes_session(client: TestClient) -> None:
 
     assert logout_response.status_code == 200
     assert me_response.status_code == 401
+
+
+def admin_login(client: TestClient, password: str, email: str = "admin@example.com", **headers: str):
+    return client.post(
+        "/api/auth/login", json={"email": email, "password": password}, headers=headers
+    )
+
+
+def test_admin_login_is_blocked_after_five_wrong_passwords(client: TestClient) -> None:
+    for _ in range(5):
+        assert admin_login(client, "wrong").status_code == 401
+
+    blocked = admin_login(client, "secret")
+
+    assert blocked.status_code == 429
+    assert int(blocked.headers["Retry-After"]) > 0
+
+
+def test_one_visitor_guessing_many_emails_is_blocked(client: TestClient) -> None:
+    visitor = {"CF-Connecting-IP": "203.0.113.7"}
+    for n in range(30):
+        admin_login(client, "guess", email=f"guess{n}@example.com", **visitor)
+
+    assert admin_login(client, "secret", **visitor).status_code == 429
+    other_visitor = {"CF-Connecting-IP": "198.51.100.9"}
+    assert admin_login(client, "secret", **other_visitor).status_code == 200
+
+
+def test_ip_limit_only_applies_when_cloudflare_names_the_visitor(client: TestClient) -> None:
+    # Without Cloudflare's header every request shares the frontend container's address.
+    for n in range(30):
+        admin_login(client, "guess", email=f"guess{n}@example.com")
+
+    assert admin_login(client, "secret").status_code == 200

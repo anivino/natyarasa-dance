@@ -11,3 +11,4 @@ natyarasa-dev.db
 .ruff_cache
 .env
 photo-originals
+backups

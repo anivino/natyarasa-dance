@@ -3,6 +3,11 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 
 from backend.app.core.config import Settings, get_settings
+from backend.app.core.rate_limit import (
+    check_login_allowed,
+    record_login_failure,
+    record_login_success,
+)
 from backend.app.domains.auth.dependencies import (
     auth_http_exception,
     get_auth_service,
@@ -25,17 +30,21 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 @router.post("/login", response_model=AdminResponse)
 def login(
     payload: LoginRequest,
+    request: Request,
     response: Response,
     auth_service: Annotated[AuthenticationService, Depends(get_auth_service)],
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> AdminResponse:
+    check_login_allowed(request, payload.email)
     try:
         admin_user, raw_token, expires_at = auth_service.login(
             email=payload.email,
             password=payload.password,
         )
     except AuthError as error:
+        record_login_failure(request, payload.email)
         raise auth_http_exception(error) from error
+    record_login_success(payload.email)
 
     response.set_cookie(
         key=settings.auth_cookie_name,

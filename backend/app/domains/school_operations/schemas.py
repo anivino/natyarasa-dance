@@ -1,4 +1,5 @@
 from datetime import date, datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
 
@@ -510,6 +511,12 @@ class CommunicationReminderCreatedResponse(BaseModel):
     reminders: list[CommunicationReminderResponse]
     created_count: int
     skipped_count: int
+    email_delivery_enabled: bool = False
+
+
+class CommunicationReminderUpdateRequest(BaseModel):
+    # The admin sent a WhatsApp message by hand, or decided not to send it.
+    status: Literal["sent", "cancelled"]
 
 
 class StudentPortalInviteCreatedResponse(BaseModel):

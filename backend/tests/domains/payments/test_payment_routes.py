@@ -243,3 +243,42 @@ def test_student_payment_rejects_archived_student_period_and_option(
     assert archived_period_response.status_code == 409
     assert archive_student_response.status_code == 200
     assert archived_student_response.status_code == 409
+
+
+def test_payment_changes_record_who_changed_what_and_when(client: TestClient) -> None:
+    login(client)
+    student_id = create_student(client)
+    period_id = create_payment_period(client)
+    created = client.post(
+        "/api/admin/payments/student-payments",
+        json={
+            "student_id": student_id,
+            "payment_period_id": period_id,
+            "amount_due": "45",
+            "status": "pending",
+        },
+    )
+    payment_id = created.json()["id"]
+    client.patch(
+        f"/api/admin/payments/student-payments/{payment_id}",
+        json={"status": "paid", "amount_paid": "45.00", "paid_on": "2026-12-01"},
+    )
+    # Saving the same values again is not a change.
+    client.patch(
+        f"/api/admin/payments/student-payments/{payment_id}",
+        json={"status": "paid", "amount_due": "45.00"},
+    )
+    listed = client.get(
+        f"/api/admin/payments/student-payments?student_id={student_id}"
+    ).json()["student_payments"][0]
+
+    latest, first = listed["changes"]
+    assert latest["changed_by"] == "Natyarasa Admin"
+    assert latest["changes"] == {
+        "status": ["pending", "paid"],
+        "amount_paid": [None, "45.00"],
+        "paid_on": [None, "2026-12-01"],
+    }
+    assert first["changes"]["status"] == [None, "pending"]
+    assert first["changes"]["amount_due"] == [None, "45.00"]
+    assert latest["created_at"] >= first["created_at"]
