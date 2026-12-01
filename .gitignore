@@ -8,6 +8,7 @@ natyarasa-dev.db
 *.sqlite
 *.sqlite3
 node_modules/
+*.tsbuildinfo
 *.egg-info/
 
 # Local secrets and machine-specific environment files

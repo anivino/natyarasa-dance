@@ -37,12 +37,6 @@ export default function StudentPortalPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    setClaimToken(params.get("token") ?? "");
-    loadPortal();
-  }, []);
-
   async function loadPortal() {
     setIsLoading(true);
     setError("");
@@ -61,6 +55,14 @@ export default function StudentPortalPage() {
       setIsLoading(false);
     }
   }
+
+  useEffect(() => {
+    // The invite token is in the address bar, which only exists in the browser.
+    const params = new URLSearchParams(window.location.search);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read once after hydration
+    setClaimToken(params.get("token") ?? "");
+    loadPortal();
+  }, []);
 
   async function signIn(credentials: Record<string, FormDataEntryValue>) {
     setError("");

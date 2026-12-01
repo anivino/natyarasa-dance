@@ -4,9 +4,9 @@ const backendBaseUrl =
   process.env.NATYARASA_FRONTEND_API_BASE_URL ?? "http://127.0.0.1:8000";
 
 type RouteContext = {
-  params: {
+  params: Promise<{
     path: string[];
-  };
+  }>;
 };
 
 export async function GET(request: NextRequest, context: RouteContext) {
@@ -22,7 +22,8 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 }
 
 async function proxyRequest(request: NextRequest, context: RouteContext) {
-  const targetUrl = buildTargetUrl(request, context.params.path);
+  const { path } = await context.params;
+  const targetUrl = buildTargetUrl(request, path);
   const headers = buildForwardHeaders(request);
   const body = request.method === "GET" ? undefined : await request.text();
 

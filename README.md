@@ -13,7 +13,7 @@ Natyarasa School Platform is a FastAPI and Next.js application for Natyarasa Sch
 ## Prerequisites
 
 - Python 3.11 or newer.
-- Node.js 20 or newer for the frontend.
+- Node.js 24 (LTS) for the frontend; Node 20 no longer gets security fixes.
 - Docker for container builds.
 - Docker Compose for local container orchestration.
 - `kubectl` and Helm 3 for Kubernetes deployment.
@@ -84,7 +84,7 @@ uvicorn backend.app.main:app --reload --host 0.0.0.0 --port 8000
 6. Install frontend dependencies.
 
 ```bash
-npm install --prefix frontend
+npm ci --prefix frontend
 ```
 
 7. Create the frontend environment file.
