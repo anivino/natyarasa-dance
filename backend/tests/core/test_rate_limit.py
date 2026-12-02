@@ -29,3 +29,15 @@ def test_clear_forgets_earlier_failures() -> None:
     limiter.clear("parent@example.com")
 
     assert limiter.retry_after("parent@example.com") == 0
+
+
+def test_forgets_keys_whose_failures_have_all_expired() -> None:
+    # Guesses with ever-new email addresses must not pile up in memory forever.
+    limiter, now = make_limiter()
+    for n in range(100):
+        limiter.fail(f"guess{n}@example.com")
+
+    now[0] += 900
+    limiter.fail("new@example.com")
+
+    assert list(limiter._failures) == ["new@example.com"]

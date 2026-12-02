@@ -26,6 +26,7 @@ class FailureLimiter:
         self._window_seconds = window_seconds
         self._clock = clock
         self._failures: dict[str, deque[float]] = {}
+        self._next_sweep = clock() + window_seconds
 
     def retry_after(self, key: str) -> int:
         """Seconds until `key` may try again; 0 when it is allowed now."""
@@ -40,7 +41,14 @@ class FailureLimiter:
         return math.ceil(failures[0] + self._window_seconds - now)
 
     def fail(self, key: str) -> None:
-        self._failures.setdefault(key, deque()).append(self._clock())
+        now = self._clock()
+        if now >= self._next_sweep:
+            # Once per window, forget keys with no recent failures so memory stays bounded.
+            cutoff = now - self._window_seconds
+            for stale in [k for k, f in self._failures.items() if not f or f[-1] <= cutoff]:
+                del self._failures[stale]
+            self._next_sweep = now + self._window_seconds
+        self._failures.setdefault(key, deque()).append(now)
 
     def clear(self, key: str) -> None:
         self._failures.pop(key, None)
