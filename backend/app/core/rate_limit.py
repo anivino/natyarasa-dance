@@ -6,6 +6,7 @@ if the backend ever runs more than one worker process.
 """
 
 import math
+import threading
 import time
 from collections import deque
 from collections.abc import Callable
@@ -27,34 +28,40 @@ class FailureLimiter:
         self._clock = clock
         self._failures: dict[str, deque[float]] = {}
         self._next_sweep = clock() + window_seconds
+        # Sign-in handlers run in worker threads that all share one limiter.
+        self._lock = threading.Lock()
 
     def retry_after(self, key: str) -> int:
         """Seconds until `key` may try again; 0 when it is allowed now."""
-        failures = self._failures.get(key)
-        if not failures:
-            return 0
-        now = self._clock()
-        while failures and failures[0] <= now - self._window_seconds:
-            failures.popleft()
-        if len(failures) < self._limit:
-            return 0
-        return math.ceil(failures[0] + self._window_seconds - now)
+        with self._lock:
+            failures = self._failures.get(key)
+            if not failures:
+                return 0
+            now = self._clock()
+            while failures and failures[0] <= now - self._window_seconds:
+                failures.popleft()
+            if len(failures) < self._limit:
+                return 0
+            return math.ceil(failures[0] + self._window_seconds - now)
 
     def fail(self, key: str) -> None:
-        now = self._clock()
-        if now >= self._next_sweep:
-            # Once per window, forget keys with no recent failures so memory stays bounded.
-            cutoff = now - self._window_seconds
-            for stale in [k for k, f in self._failures.items() if not f or f[-1] <= cutoff]:
-                del self._failures[stale]
-            self._next_sweep = now + self._window_seconds
-        self._failures.setdefault(key, deque()).append(now)
+        with self._lock:
+            now = self._clock()
+            if now >= self._next_sweep:
+                # Once per window, forget keys with no recent failures so memory stays bounded.
+                cutoff = now - self._window_seconds
+                for stale in [k for k, f in self._failures.items() if not f or f[-1] <= cutoff]:
+                    del self._failures[stale]
+                self._next_sweep = now + self._window_seconds
+            self._failures.setdefault(key, deque()).append(now)
 
     def clear(self, key: str) -> None:
-        self._failures.pop(key, None)
+        with self._lock:
+            self._failures.pop(key, None)
 
     def reset(self) -> None:
-        self._failures.clear()
+        with self._lock:
+            self._failures.clear()
 
 
 _by_email = FailureLimiter(limit=5, window_seconds=WINDOW_SECONDS)

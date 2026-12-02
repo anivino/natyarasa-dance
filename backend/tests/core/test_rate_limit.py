@@ -1,3 +1,6 @@
+import sys
+import threading
+
 from backend.app.core.rate_limit import FailureLimiter
 
 
@@ -41,3 +44,30 @@ def test_forgets_keys_whose_failures_have_all_expired() -> None:
     limiter.fail("new@example.com")
 
     assert list(limiter._failures) == ["new@example.com"]
+
+
+def test_concurrent_sign_in_failures_never_raise() -> None:
+    # Sign-in handlers run in worker threads that share one limiter.
+    limiter = FailureLimiter(limit=5, window_seconds=0)  # clean-up runs on every failure
+    errors: list[BaseException] = []
+
+    def fail_many(worker: int) -> None:
+        try:
+            for n in range(3000):
+                limiter.fail(f"w{worker}-{n}@example.com")
+                limiter.retry_after(f"w{worker}-{n}@example.com")
+        except Exception as error:  # noqa: BLE001 - any error in a thread must fail the test
+            errors.append(error)
+
+    switch_interval = sys.getswitchinterval()
+    sys.setswitchinterval(1e-6)  # switch threads very often to expose races
+    try:
+        threads = [threading.Thread(target=fail_many, args=(i,)) for i in range(8)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+    finally:
+        sys.setswitchinterval(switch_interval)
+
+    assert errors == []
