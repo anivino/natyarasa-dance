@@ -26,8 +26,10 @@ def send_due_emails(
 ) -> int:
     """Send due emails one by one; return how many were sent.
 
-    A message that can never be delivered as written is marked failed. Any other
-    error (server down, bad credentials) is raised and leaves the rest queued.
+    A message that can never be delivered as written is marked failed. One the
+    server refuses for now (4xx, e.g. greylisting) stays queued and moves to the
+    back. Any other error (server down, bad credentials) is raised and leaves the
+    rest queued.
     """
     due = session.scalars(
         select(CommunicationReminder)
@@ -39,7 +41,8 @@ def send_due_emails(
                 CommunicationReminder.scheduled_for <= now,
             ),
         )
-        .order_by(CommunicationReminder.created_at)
+        # Least recently tried first, so retried messages don't hold up new ones.
+        .order_by(CommunicationReminder.updated_at)
         .limit(BATCH_SIZE)
     ).all()
 
@@ -52,8 +55,13 @@ def send_due_emails(
             message["Subject"] = reminder.subject
             message.set_content(reminder.message)
             send(message)
-        except (smtplib.SMTPRecipientsRefused, ValueError):
-            # ValueError: a header the email library refuses (e.g. a line break).
+        except smtplib.SMTPRecipientsRefused as error:
+            if all(code >= 500 for code, _ in error.recipients.values()):
+                reminder.status = "failed"
+            else:
+                reminder.updated_at = now  # temporary refusal: retry later
+        except ValueError:
+            # A header the email library refuses (e.g. a line break).
             reminder.status = "failed"
         else:
             reminder.status = "sent"
