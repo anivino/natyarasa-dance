@@ -76,6 +76,23 @@ export default function PrivacyPage() {
         uses are described on our <Link href="/cookies">cookie page</Link>.
       </p>
 
+      <h3 id="chat-assistant">When you use the chat assistant</h3>
+      <p>
+        The &ldquo;Ask a question&rdquo; chat on the home page answers questions using only the
+        school&rsquo;s public information. What you type is sent, together with the rest of that
+        conversation, to Anthropic, whose AI model Claude writes the reply. Replies are generated
+        automatically and can be wrong, so please check anything important with us.
+      </p>
+      <p>
+        We do not store chats: our website keeps no copy of what you or the assistant wrote. To
+        prevent misuse, it counts messages per visitor using your IP address, held in memory for
+        no more than a day. Anthropic deletes the messages within 30 days, unless it needs to
+        keep them longer to enforce its usage policy or to comply with the law. Please do not
+        type personal details into the chat; use the enquiry form if you would like us to reply
+        about you or your child. Lawful basis: our legitimate interest in answering
+        visitors&rsquo; questions (Article 6(1)(f)).
+      </p>
+
       <h3>Photographs and videos</h3>
       <p>
         This website shows photographs and videos of classes and performances. If you or your
@@ -97,8 +114,9 @@ export default function PrivacyPage() {
           Google (YouTube), which hosts our videos and supplies the video preview images;
         </li>
         <li>
-          WhatsApp and Instagram (Meta), if you choose to contact us through those services.
+          WhatsApp and Instagram (Meta), if you choose to contact us through those services;
         </li>
+        <li>Anthropic, which provides the AI model behind the chat assistant, if you use it.</li>
       </ul>
       <p>
         Enquiries and student records are stored on a server that we operate ourselves. We may
@@ -121,6 +139,10 @@ export default function PrivacyPage() {
           afterwards. Payment records are kept for as long as tax law requires.
         </li>
         <li>Sign-in sessions for the Student Portal: up to 8 hours.</li>
+        <li>
+          Chat assistant messages: not stored by us; deleted by Anthropic within 30 days (see
+          above).
+        </li>
       </ul>
 
       <h2>Your rights</h2>

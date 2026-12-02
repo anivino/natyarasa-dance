@@ -91,6 +91,8 @@ services:
     restart: unless-stopped
     environment:
       NATYARASA_FRONTEND_API_BASE_URL: http://backend:8000
+      # Turns on the home page chat assistant; empty = hidden. See README.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     depends_on:
       - backend
     ports:

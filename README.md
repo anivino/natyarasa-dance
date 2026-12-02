@@ -366,6 +366,17 @@ Announcements, class reminders and student portal invites are created from the a
 
 Any other SMTP provider works the same way; ports other than 465 use STARTTLS. If the server is down or the password is wrong, emails stay queued and are retried every minute; the worker log shows why.
 
+## Website chat assistant
+
+The home page has an **Ask a question** chat. It answers from the school's public information only: the courses, terms, holidays, fee note, FAQs, teacher details and contact details in `frontend/lib/site-content.ts`, the same content the page shows. For anything else (class times, venue, prices, ages) it says it doesn't know and points to the enquiry form, email, phone or WhatsApp. To teach it more, add the facts to `site-content.ts`, for example as new FAQs, and rebuild.
+
+- **Model:** Claude Haiku 5.5 through the Claude API, called from the Next.js server (`frontend/app/api/chat/route.ts`, `frontend/lib/chat.ts`). The API key never reaches the browser.
+- **Privacy:** chats are not stored. The browser sends the visible conversation with each question, and the server logs only status codes. Anthropic deletes API inputs and outputs within 30 days (see the privacy page's "When you use the chat assistant" section).
+- **Limits:** 20 messages per visitor per 10 minutes and 300 messages a day in total. Each message costs a small fraction of a penny, so the daily cap keeps the worst case to roughly 20p a day.
+- **Switch on:** create an API key in the Claude Console (console.anthropic.com), ideally in a workspace with a monthly spend limit. Put it in `.env.public` as `ANTHROPIC_API_KEY=...`, then run `docker compose --env-file .env.public up -d --build`. The button appears on the next page load.
+- **Switch off:** empty `ANTHROPIC_API_KEY` and run the same command. The button disappears.
+- If the Claude API fails or a limit is reached, visitors are told to use the enquiry form or email. `docker compose --env-file .env.public logs frontend` shows the status code.
+
 ## Backups
 
 The `backup` service dumps the whole database when it starts and then every 24 hours, into `BACKUP_DIR` (`./backups` by default), and keeps `BACKUP_KEEP_DAYS` days (30 by default). Each file is a `pg_dump` custom-format dump named `natyarasa-YYYYmmdd-HHMMSS.dump` (UTC), readable only by your user. A failed dump writes nothing and never deletes older backups.
@@ -766,6 +777,7 @@ Backend environment variables use the `NATYARASA_` prefix:
 Frontend environment variables:
 
 - `NATYARASA_FRONTEND_API_BASE_URL` - backend base URL used by the runtime frontend API proxy.
+- `ANTHROPIC_API_KEY` - Claude API key for the home page chat assistant; empty keeps it switched off. See [Website chat assistant](#website-chat-assistant).
 
 Docker Compose variables for public exposure, set in `.env.public`:
 

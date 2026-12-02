@@ -24,6 +24,7 @@ import {
   Sparkles,
   Star,
 } from "lucide-react";
+import { ChatWidget } from "@/components/chat-widget";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteLogo } from "@/components/site-logo";
 import { siteContent } from "@/lib/site-content";
@@ -532,6 +533,7 @@ export default function HomePage() {
       </section>
 
       <SiteFooter homeHref="#home" />
+      <ChatWidget />
     </main>
   );
 }

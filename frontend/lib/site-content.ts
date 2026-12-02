@@ -282,7 +282,7 @@ export const siteContent = {
     // How long enquiry details are kept after the last contact when the person does not enrol.
     // The privacy notice promises this, so enquiries older than this must really be deleted.
     enquiryRetentionMonths: 12,
-    lastUpdated: "28 November 2026",
+    lastUpdated: "2 December 2026",
   },
   contact: {
     email: "info@natyarasa.co.uk",
