@@ -122,12 +122,35 @@ describe("/api/chat", () => {
   });
 
   it("apologises and points to other contact routes when Claude fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("overloaded", { status: 529 }));
 
     const response = await ask(question);
 
-    expect(response.status).toBe(502);
+    // Not 502 or 504: Cloudflare replaces those with its own error page, hiding this message.
+    expect(response.status).toBe(503);
     const { detail } = await response.json();
     expect(detail.error.message).toContain("enquiry form");
+  });
+
+  it("logs why Claude refused, without what the visitor wrote", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      Response.json(
+        {
+          type: "error",
+          error: { type: "invalid_request_error", message: "Your credit balance is too low." },
+        },
+        { status: 400 },
+      ),
+    );
+
+    await ask(question);
+
+    const logged = log.mock.calls.flat().join(" ");
+    expect(logged).toContain("400");
+    expect(logged).toContain("invalid_request_error");
+    expect(logged).toContain("Your credit balance is too low.");
+    expect(logged).not.toContain("Which dance forms");
   });
 });

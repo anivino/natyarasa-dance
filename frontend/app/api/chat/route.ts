@@ -31,6 +31,7 @@ export async function POST(request: Request) {
   }
 
   const reply = await askClaude(apiKey, messages);
-  if (!reply) return failure(502, `Sorry, I can't answer right now. ${otherWays}`);
+  // 503, not 502: Cloudflare replaces 502 and 504 with its own page, hiding this message.
+  if (!reply) return failure(503, `Sorry, I can't answer right now. ${otherWays}`);
   return Response.json({ reply });
 }

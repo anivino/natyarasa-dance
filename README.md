@@ -375,7 +375,7 @@ The home page has an **Ask a question** chat. It answers from the school's publi
 - **Limits:** 20 messages per visitor per 10 minutes and 300 messages a day in total. Each message costs a small fraction of a penny, so the daily cap keeps the worst case to roughly 20p a day.
 - **Switch on:** create an API key in the Claude Console (console.anthropic.com), ideally in a workspace with a monthly spend limit. Put it in `.env.public` as `ANTHROPIC_API_KEY=...`, then run `docker compose --env-file .env.public up -d --build`. The button appears on the next page load.
 - **Switch off:** empty `ANTHROPIC_API_KEY` and run the same command. The button disappears.
-- If the Claude API fails or a limit is reached, visitors are told to use the enquiry form or email. `docker compose --env-file .env.public logs frontend` shows the status code.
+- If the Claude API fails or a limit is reached, visitors are told to use the enquiry form or email. `docker compose --env-file .env.public logs frontend | grep "Chat assistant"` shows why, for example `401 authentication_error` for a wrong key, or a 400 about the credit balance when the Claude Console account has no credit.
 
 ## Backups
 
