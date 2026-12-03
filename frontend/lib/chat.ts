@@ -110,8 +110,14 @@ export async function askClaude(apiKey: string, messages: ChatMessage[]): Promis
       signal: AbortSignal.timeout(20_000),
     });
     if (!response.ok) {
-      // Status only: never log what visitors wrote.
-      console.error(`Chat assistant: Claude API answered ${response.status}`);
+      // Anthropic's own error (bad key, no credit, ...); never what the visitor wrote.
+      const failure = (await response.json().catch(() => null)) as {
+        error?: { type?: string; message?: string };
+      } | null;
+      console.error(
+        `Chat assistant: Claude API answered ${response.status} ` +
+          `${failure?.error?.type ?? ""}: ${(failure?.error?.message ?? "").slice(0, 200)}`,
+      );
       return null;
     }
     const data = (await response.json()) as { content?: { type: string; text?: string }[] };
