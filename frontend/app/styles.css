@@ -1274,50 +1274,39 @@ html {
   scroll-behavior: smooth;
 }
 
+/* Public site: a stage before a recital. Near-black neutrals tinted toward the maroon
+   curtain, saffron as the one accent, a thin gold temple arch framing the portraits. */
 .nsa-site {
-  --nsa-maroon: #430711;
-  --nsa-deep: #1d0508;
+  --nsa-deep: #110909;
+  --nsa-bg: #160c0d;
+  --nsa-surface: #1e1213;
+  --nsa-raised: #29191a;
+  --nsa-text: #f3ebe2;
+  --nsa-secondary: #bcaea4;
+  --nsa-muted: #978980;
+  --nsa-line: rgba(243, 235, 226, 0.09);
+  --nsa-line-strong: rgba(243, 235, 226, 0.16);
   --nsa-saffron: #f5a400;
-  --nsa-gold: #d7a93a;
-  --nsa-amber: #f07d16;
-  --nsa-cream: #fff1cf;
-  --nsa-rose: #8d1230;
-  --nsa-text: #fff8e9;
-  --nsa-muted: #e9c994;
-  --nsa-line: rgba(255, 220, 143, 0.24);
-  --nsa-glass: rgba(67, 7, 17, 0.62);
-  --nsa-shadow: 0 28px 90px rgba(29, 5, 8, 0.48);
-  /* Used by the gallery marquee. --nsa-page-pad was referenced but never defined, which
-     silently dropped the marquee's padding and let it clip the top and bottom of every card. */
-  --nsa-page-pad: 24px;
-  background:
-    radial-gradient(circle at 18% 8%, rgba(245, 164, 0, 0.18), transparent 32%),
-    radial-gradient(circle at 88% 18%, rgba(141, 18, 48, 0.28), transparent 30%),
-    linear-gradient(145deg, #2a0509 0%, #430711 38%, #7b1027 62%, #f5a400 140%);
+  --nsa-saffron-ink: #ffbb33;
+  --nsa-on-saffron: #1d0508;
+  --nsa-arch: rgba(215, 169, 58, 0.55);
+  --nsa-ease: cubic-bezier(0.2, 0, 0, 1);
+  --nsa-fast: 150ms;
+  --nsa-page-pad: 32px;
+  --nsa-display: var(--font-display), Georgia, "Times New Roman", serif;
+  --nsa-sans: var(--font-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--nsa-bg);
   color: var(--nsa-text);
-  font-family:
-    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
-    sans-serif;
+  font-family: var(--nsa-sans);
+  font-size: 15px;
+  line-height: 1.6;
   min-height: 100vh;
-  overflow: hidden;
-  position: relative;
+  overflow-x: clip;
 }
 
-.nsa-site::before {
-  background:
-    linear-gradient(90deg, rgba(255, 220, 143, 0.06) 1px, transparent 1px),
-    repeating-radial-gradient(ellipse at 50% 0%, transparent 0 38px, rgba(255, 220, 143, 0.08) 39px 41px, transparent 42px 88px);
-  background-size: 74px 74px, 220px 160px;
-  content: "";
-  inset: 0;
-  opacity: 0.55;
-  pointer-events: none;
-  position: absolute;
-}
-
-.nsa-site > * {
-  position: relative;
-  z-index: 1;
+.nsa-site :focus-visible {
+  outline: 2px solid var(--nsa-saffron);
+  outline-offset: 2px;
 }
 
 .nsa-nav,
@@ -1326,20 +1315,20 @@ html {
 .nsa-footer {
   margin: 0 auto;
   max-width: 1280px;
-  width: min(100%, 1280px);
+  width: 100%;
 }
 
+/* Navigation */
 .nsa-nav {
   align-items: center;
-  backdrop-filter: blur(20px);
-  background: rgba(29, 5, 8, 0.78);
-  border: 1px solid var(--nsa-line);
-  border-radius: 0 0 8px 8px;
-  box-shadow: 0 18px 60px rgba(29, 5, 8, 0.32);
+  background: var(--nsa-bg);
+  border-bottom: 1px solid var(--nsa-line);
   display: flex;
-  gap: 18px;
+  gap: 32px;
   justify-content: space-between;
-  padding: 12px 16px;
+  max-width: none;
+  min-height: 72px;
+  padding: 12px max(var(--nsa-page-pad), calc((100% - 1280px) / 2 + var(--nsa-page-pad)));
   position: sticky;
   top: 0;
   z-index: 30;
@@ -1348,47 +1337,46 @@ html {
 .nsa-brand {
   align-items: center;
   display: inline-flex;
-  gap: 10px;
   flex: 0 0 auto;
+  gap: 12px;
   min-width: 0;
 }
 
 .nsa-brand span:not(.nsa-logo) {
   display: grid;
-  gap: 2px;
+  gap: 0;
 }
 
 .nsa-brand strong {
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 0.98rem;
-  line-height: 1.05;
-  max-width: 210px;
+  font-family: var(--nsa-display);
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.2;
 }
 
 .nsa-brand small {
   color: var(--nsa-muted);
-  font-size: 0.72rem;
+  font-size: 13px;
+  line-height: 1.4;
 }
 
 .nsa-logo {
   align-items: center;
-  aspect-ratio: 1;
   display: inline-flex;
   flex: 0 0 auto;
-  height: 46px;
+  height: 44px;
   justify-content: center;
-  position: relative;
-  width: 46px;
+  width: 44px;
 }
 
 .nsa-logo img {
-  filter: drop-shadow(0 10px 22px rgba(245, 164, 0, 0.22));
+  height: 44px;
+  width: 44px;
 }
 
 .nsa-nav-links {
   align-items: center;
   display: flex;
-  flex-wrap: nowrap;
   gap: 4px;
   justify-content: flex-end;
   min-width: 0;
@@ -1396,783 +1384,678 @@ html {
 
 .nsa-nav-links a,
 .nsa-admin-link,
-.nsa-menu-button {
+.nsa-menu-button,
+.nsa-legal-back {
   align-items: center;
+  background: transparent;
+  border: 1px solid transparent;
   border-radius: 8px;
-  color: rgba(255, 248, 233, 0.84);
+  color: var(--nsa-secondary);
   display: inline-flex;
-  font-size: 0.8rem;
-  gap: 7px;
-  min-height: 38px;
-  padding: 8px 8px;
-  transition: background 180ms ease, color 180ms ease, transform 180ms ease;
+  font-size: 14px;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 10px;
+  transition: background-color var(--nsa-fast) var(--nsa-ease), color var(--nsa-fast) var(--nsa-ease);
   white-space: nowrap;
 }
 
 .nsa-nav-links a:hover,
-.nsa-admin-link:hover,
-.nsa-menu-button:hover {
-  background: rgba(255, 220, 143, 0.12);
-  color: #fff8e9;
-  transform: translateY(-1px);
+.nsa-menu-button:hover,
+.nsa-legal-back:hover {
+  background: var(--nsa-raised);
+  color: var(--nsa-text);
 }
 
-.nsa-admin-link {
-  border: 1px solid var(--nsa-line);
+/* Admin and Student portal stay bordered so each group of users can find its own door. */
+.nsa-nav-links .nsa-admin-link,
+.nsa-legal-back {
+  border-color: var(--nsa-line-strong);
+}
+
+.nsa-nav-links .nsa-admin-link:first-of-type {
+  margin-left: 8px;
 }
 
 .nsa-menu-button {
-  background: rgba(255, 220, 143, 0.08);
-  border: 1px solid var(--nsa-line);
+  border-color: var(--nsa-line-strong);
+  color: var(--nsa-text);
   display: none;
+  padding: 0;
+  width: 40px;
 }
 
-.nsa-hero {
-  align-items: center;
-  display: grid;
-  gap: 44px;
-  grid-template-columns: minmax(0, 0.95fr) minmax(420px, 1.05fr);
-  min-height: calc(100vh - 76px);
-  padding: 64px 24px 72px;
-  position: relative;
-}
-
-.nsa-hero-pattern {
-  display: none;
-}
-
-.nsa-hero-copy {
-  isolation: isolate;
-  position: relative;
-  z-index: 5;
-}
-
+/* Shared type */
 .nsa-eyebrow {
-  color: var(--nsa-saffron);
-  font-size: 0.74rem;
-  font-weight: 900;
-  letter-spacing: 0.08em;
-  margin: 0 0 10px;
-  text-transform: uppercase;
+  color: var(--nsa-secondary);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  margin: 0 0 16px;
 }
 
 .nsa-hero-copy h1,
 .nsa-section-heading h2,
 .nsa-contact h2,
-.nsa-coming-soon h2 {
+.nsa-coming-soon h2,
+.nsa-legal h1 {
   color: var(--nsa-text);
-  font-family: Georgia, "Times New Roman", serif;
-  letter-spacing: 0;
-}
-
-.nsa-hero-copy h1 {
-  font-size: clamp(3.4rem, 9vw, 7.8rem);
-  line-height: 0.9;
-  margin: 0 0 16px;
-  text-shadow: 0 18px 50px rgba(29, 5, 8, 0.6);
-  position: relative;
-  z-index: 6;
-}
-
-.nsa-hero-copy h2 {
-  color: #ffe3a6;
-  font-size: clamp(1.18rem, 2vw, 1.7rem);
-  font-weight: 700;
-  line-height: 1.25;
-  margin: 0 0 18px;
-}
-
-.nsa-hero-copy p,
-.nsa-about-copy p,
-.nsa-video-card p,
-.nsa-term-card p,
-.nsa-contact p,
-.nsa-coming-soon p,
-.nsa-accordion p {
-  color: var(--nsa-muted);
-  line-height: 1.72;
-}
-
-.nsa-hero-copy > p {
-  font-size: 1.08rem;
-  max-width: 670px;
-}
-
-.nsa-hero-actions,
-.nsa-stat-row,
-.nsa-qualification-row,
-.nsa-holiday-band,
-.nsa-contact-details,
-.nsa-socials {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.nsa-hero-actions {
-  margin-top: 28px;
-}
-
-.nsa-primary-action,
-.nsa-secondary-action {
-  align-items: center;
-  border-radius: 8px;
-  display: inline-flex;
-  font-weight: 900;
-  gap: 8px;
-  justify-content: center;
-  min-height: 46px;
-  padding: 12px 16px;
-  transition: box-shadow 180ms ease, transform 180ms ease, background 180ms ease;
-  white-space: nowrap;
-}
-
-.nsa-primary-action {
-  background: linear-gradient(135deg, var(--nsa-saffron), #ffd36a);
-  border: 0;
-  box-shadow: 0 18px 48px rgba(245, 164, 0, 0.28);
-  color: #2a0509;
-}
-
-.nsa-secondary-action {
-  background: rgba(255, 241, 207, 0.08);
-  border: 1px solid var(--nsa-line);
-  color: var(--nsa-text);
-}
-
-.nsa-primary-action:hover,
-.nsa-secondary-action:hover {
-  transform: translateY(-2px);
-}
-
-.nsa-stat-row {
-  margin-top: 26px;
-}
-
-.nsa-stat-row div {
-  backdrop-filter: blur(18px);
-  background: rgba(255, 241, 207, 0.08);
-  border: 1px solid var(--nsa-line);
-  border-radius: 8px;
-  min-height: 86px;
-  min-width: 150px;
-  padding: 14px;
-}
-
-.nsa-stat-row strong {
-  color: var(--nsa-saffron);
-  display: block;
-  font-size: 1.7rem;
-  line-height: 1;
-}
-
-.nsa-stat-row span {
-  color: var(--nsa-muted);
-  display: block;
-  font-size: 0.82rem;
-  margin-top: 7px;
-}
-
-.nsa-hero-stage {
-  aspect-ratio: 4 / 5;
-  border: 1px solid rgba(255, 220, 143, 0.36);
-  border-radius: 8px;
-  box-shadow: var(--nsa-shadow);
-  isolation: isolate;
-  min-height: 560px;
-  overflow: hidden;
-  position: relative;
-  transform-style: preserve-3d;
-  transition: transform 160ms ease;
-}
-
-.nsa-hero-stage::after {
-  background:
-    linear-gradient(180deg, rgba(29, 5, 8, 0.05), rgba(29, 5, 8, 0.78)),
-    linear-gradient(90deg, rgba(67, 7, 17, 0.65), transparent 42%);
-  content: "";
-  inset: 0;
-  position: absolute;
-  z-index: 1;
-}
-
-.nsa-hero-photo {
-  object-fit: cover;
-  transform: scale(1.01);
-  transition: transform 320ms ease, filter 320ms ease;
-}
-
-.nsa-hero-stage:hover .nsa-hero-photo {
-  filter: saturate(1.08) contrast(1.04);
-  transform: scale(1.055) translateZ(24px);
-}
-
-.nsa-temple-arch {
-  border: 2px solid rgba(255, 220, 143, 0.38);
-  border-bottom: 0;
-  border-radius: 50% 50% 0 0 / 44% 44% 0 0;
-  inset: 40px 42px 150px;
-  position: absolute;
-  transform: translateZ(70px);
-  z-index: 2;
-}
-
-.nsa-floating-card {
-  align-items: center;
-  backdrop-filter: blur(18px);
-  background: rgba(67, 7, 17, 0.68);
-  border: 1px solid var(--nsa-line);
-  border-radius: 8px;
-  box-shadow: 0 18px 60px rgba(29, 5, 8, 0.34);
-  display: inline-flex;
-  gap: 8px;
-  padding: 12px 14px;
-  position: absolute;
-  z-index: 3;
-}
-
-.nsa-card-top {
-  right: 22px;
-  top: 24px;
-  transform: translateZ(90px);
-}
-
-.nsa-card-bottom {
-  bottom: 24px;
-  left: 22px;
-  transform: translateZ(120px);
-}
-
-.nsa-section {
-  padding: 80px 24px;
-}
-
-.nsa-section-heading {
-  margin-bottom: 28px;
+  font-family: var(--nsa-display);
+  font-weight: 400;
+  margin: 0;
 }
 
 .nsa-section-heading h2,
 .nsa-contact h2,
 .nsa-coming-soon h2 {
-  font-size: clamp(2.2rem, 5vw, 4.8rem);
-  line-height: 0.98;
-  margin: 0;
-  max-width: 850px;
+  font-size: clamp(32px, 4vw, 44px);
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  max-width: 20ch;
 }
 
+.nsa-hero-copy > p,
+.nsa-about-copy p,
+.nsa-course-card p,
+.nsa-term-card p,
+.nsa-contact p,
+.nsa-coming-soon p,
+.nsa-accordion p {
+  color: var(--nsa-secondary);
+}
+
+/* Buttons */
+.nsa-primary-action,
+.nsa-secondary-action {
+  align-items: center;
+  border-radius: 10px;
+  display: inline-flex;
+  font-size: 15px;
+  font-weight: 500;
+  gap: 8px;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 20px;
+  transition: background-color var(--nsa-fast) var(--nsa-ease), transform var(--nsa-fast) var(--nsa-ease);
+  white-space: nowrap;
+}
+
+.nsa-primary-action {
+  background: var(--nsa-saffron);
+  border: 0;
+  color: var(--nsa-on-saffron);
+}
+
+.nsa-primary-action:hover {
+  background: #ffb21f;
+}
+
+.nsa-secondary-action {
+  background: var(--nsa-raised);
+  border: 1px solid var(--nsa-line);
+  color: var(--nsa-text);
+}
+
+.nsa-secondary-action:hover {
+  background: #332122;
+}
+
+.nsa-primary-action:active,
+.nsa-secondary-action:active {
+  transform: scale(0.98);
+}
+
+/* Hero */
+.nsa-hero {
+  align-items: center;
+  display: grid;
+  gap: 64px;
+  grid-template-columns: minmax(0, 1fr) minmax(420px, 1fr);
+  min-height: calc(100vh - 72px);
+  padding: 48px var(--nsa-page-pad) 64px;
+}
+
+.nsa-hero-copy h1 {
+  font-size: clamp(48px, 5.4vw, 72px);
+  letter-spacing: -0.03em;
+  line-height: 1.04;
+  max-width: 14ch;
+}
+
+.nsa-hero-copy > p {
+  font-size: 18px;
+  line-height: 1.6;
+  margin: 24px 0 0;
+  max-width: 36rem;
+}
+
+.nsa-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 32px;
+}
+
+.nsa-stat-row {
+  border-top: 1px solid var(--nsa-line);
+  display: grid;
+  gap: 24px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 48px 0 0;
+  max-width: 36rem;
+  padding-top: 24px;
+}
+
+.nsa-stat-row div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Figure above its label, so the figures share one line whatever the labels' length. */
+.nsa-stat-row dd {
+  order: -1;
+}
+
+.nsa-stat-row dd {
+  color: var(--nsa-text);
+  font-family: var(--nsa-display);
+  font-size: 32px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  margin: 0;
+}
+
+.nsa-stat-row dt {
+  color: var(--nsa-muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.nsa-stat-row div:first-child dd {
+  color: var(--nsa-saffron-ink);
+}
+
+/* Portrait frames carry the signature: a thin gold temple arch inside the photo. */
+.nsa-hero-stage,
+.nsa-about-portrait {
+  aspect-ratio: 4 / 5;
+  background: var(--nsa-surface);
+  border-radius: 16px;
+  overflow: hidden;
+  position: relative;
+}
+
+.nsa-hero-stage {
+  max-height: calc(100vh - 160px);
+  min-height: 520px;
+  justify-self: end;
+  width: 100%;
+}
+
+.nsa-hero-photo,
+.nsa-about-portrait img {
+  object-fit: cover;
+}
+
+.nsa-temple-arch {
+  border: 1px solid var(--nsa-arch);
+  border-bottom: 0;
+  border-radius: 50% 50% 0 0 / 40% 40% 0 0;
+  inset: 32px 32px 0;
+  pointer-events: none;
+  position: absolute;
+}
+
+/* Sections */
+.nsa-section {
+  padding: 96px var(--nsa-page-pad);
+}
+
+.nsa-section + .nsa-section {
+  border-top: 1px solid var(--nsa-line);
+}
+
+.nsa-section-heading {
+  margin-bottom: 48px;
+}
+
+/* About */
 .nsa-about-grid,
 .nsa-contact,
 .nsa-coming-soon {
   display: grid;
-  gap: 28px;
-  grid-template-columns: minmax(360px, 0.82fr) minmax(0, 1.18fr);
-}
-
-.nsa-about-portrait {
-  aspect-ratio: 4 / 5;
-  border: 1px solid var(--nsa-line);
-  border-radius: 8px;
-  box-shadow: var(--nsa-shadow);
-  overflow: hidden;
-  position: relative;
-  transform-style: preserve-3d;
-  transition: box-shadow 220ms ease, transform 220ms ease;
-}
-
-.nsa-about-portrait img {
-  object-fit: cover;
-  transform: scale(1.01);
-  transition: transform 320ms ease, filter 320ms ease;
-}
-
-.nsa-about-portrait:hover {
-  box-shadow: 0 34px 90px rgba(29, 5, 8, 0.52);
-  transform: perspective(1100px) rotateX(2deg) rotateY(-3deg) translateY(-5px);
-}
-
-.nsa-about-portrait:hover img {
-  filter: saturate(1.08) contrast(1.04);
-  transform: scale(1.07);
-}
-
-.nsa-glass-panel,
-.nsa-course-card,
-.nsa-term-card,
-.nsa-video-card,
-.nsa-accordion article,
-.nsa-contact-form,
-.nsa-coming-soon {
-  backdrop-filter: blur(22px);
-  background: var(--nsa-glass);
-  border: 1px solid var(--nsa-line);
-  border-radius: 8px;
-  box-shadow: 0 20px 70px rgba(29, 5, 8, 0.28);
+  gap: 64px;
+  grid-template-columns: minmax(320px, 5fr) minmax(0, 7fr);
 }
 
 .nsa-about-copy {
   align-self: center;
-  padding: 28px;
+  max-width: 40rem;
 }
 
-.nsa-about-copy h3,
-.nsa-course-card h3,
-.nsa-term-card h3 {
-  color: #ffe3a6;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(1.6rem, 3vw, 2.45rem);
-  line-height: 1.05;
+.nsa-about-copy h3 {
+  font-family: var(--nsa-display);
+  font-size: 28px;
+  font-weight: 400;
+  line-height: 1.2;
   margin: 0 0 12px;
 }
 
-.nsa-check-grid {
+.nsa-about-copy > p {
+  font-size: 17px;
+  margin: 0;
+}
+
+.nsa-check-grid,
+.nsa-recognition-list,
+.nsa-contact-details {
   display: grid;
-  gap: 10px;
-  margin: 22px 0;
+  list-style: none;
+  margin: 32px 0 0;
+  padding: 0;
 }
 
-.nsa-check-grid span,
-.nsa-qualification-row strong,
-.nsa-contact-details a,
-.nsa-contact-details span {
-  align-items: center;
-  background: rgba(255, 241, 207, 0.07);
-  border: 1px solid rgba(255, 220, 143, 0.16);
-  border-radius: 8px;
-  display: inline-flex;
-  gap: 10px;
-  overflow-wrap: anywhere;
-  padding: 10px 12px;
+.nsa-check-grid li,
+.nsa-recognition-list li {
+  border-top: 1px solid var(--nsa-line);
+  color: var(--nsa-text);
+  padding: 12px 0;
 }
 
-.nsa-check-grid svg,
-.nsa-qualification-row svg,
-.nsa-contact-details svg {
-  color: var(--nsa-saffron);
-  flex: 0 0 auto;
+.nsa-check-grid li:last-child,
+.nsa-recognition-list li:last-child {
+  border-bottom: 1px solid var(--nsa-line);
 }
 
-.nsa-gallery-grid {
-  display: grid;
-  gap: 16px;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+.nsa-qualification-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 24px 0 0;
 }
 
+.nsa-qualification-row dt {
+  color: var(--nsa-muted);
+  flex-basis: 100%;
+  font-size: 13px;
+}
+
+.nsa-qualification-row dd {
+  color: var(--nsa-text);
+  font-weight: 500;
+  margin: 0;
+}
+
+/* Gallery: two still rows the visitor swipes through */
 .nsa-gallery-showcase {
   display: grid;
-  gap: 24px;
-  overflow: hidden;
+  gap: 48px;
 }
 
-.nsa-gallery-lane {
-  display: grid;
-  gap: 14px;
-}
-
-.nsa-gallery-lane > div:first-child {
-  align-items: flex-end;
+.nsa-lane-heading {
+  align-items: baseline;
   display: flex;
   gap: 12px;
-  justify-content: space-between;
+  margin-bottom: 16px;
 }
 
-.nsa-gallery-lane > div:first-child span {
-  color: var(--nsa-saffron);
-  font-size: 0.78rem;
-  font-weight: 900;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+.nsa-lane-heading h3 {
+  font-size: 15px;
+  font-weight: 500;
+  margin: 0;
 }
 
-.nsa-gallery-lane > div:first-child strong {
-  color: var(--nsa-text);
-}
-
-.nsa-gallery-marquee {
-  --nsa-marquee-fade: min(9vw, 96px);
-  margin-inline: calc(var(--nsa-page-pad) * -1);
-  /* Cards fade out at both ends. A mask is used instead of a coloured overlay because the
-     page behind the marquee is a gradient, so no single colour matches it. */
-  -webkit-mask-image: linear-gradient(
-    90deg,
-    transparent,
-    #000 var(--nsa-marquee-fade),
-    #000 calc(100% - var(--nsa-marquee-fade)),
-    transparent
-  );
-  mask-image: linear-gradient(
-    90deg,
-    transparent,
-    #000 var(--nsa-marquee-fade),
-    #000 calc(100% - var(--nsa-marquee-fade)),
-    transparent
-  );
-  overflow: hidden;
-  /* Vertical room for the staggered cards (-8px / +18px) and their hover lift. */
-  padding: 14px var(--nsa-page-pad) 26px;
-  position: relative;
-}
-
-.nsa-gallery-track {
-  display: flex;
-  gap: 20px;
-  width: max-content;
-  animation: nsa-gallery-drift 42s linear infinite;
-}
-
-.nsa-gallery-marquee.reverse .nsa-gallery-track {
-  animation-direction: reverse;
-  animation-duration: 54s;
-}
-
-.nsa-gallery-marquee:hover .nsa-gallery-track {
-  animation-play-state: paused;
-}
-
-.nsa-photo-stack-card,
-.nsa-video-stack-card {
-  background:
-    linear-gradient(145deg, rgba(255, 241, 207, 0.12), rgba(67, 7, 17, 0.78)),
-    rgba(67, 7, 17, 0.62);
-  border: 1px solid rgba(255, 220, 143, 0.25);
-  border-radius: 8px;
-  box-shadow: 0 26px 80px rgba(29, 5, 8, 0.42);
-  color: var(--nsa-text);
-  flex: 0 0 clamp(260px, 27vw, 360px);
-  min-height: 390px;
-  overflow: hidden;
-  position: relative;
-  text-decoration: none;
-  transform: perspective(1100px) rotateY(-5deg) rotateX(1deg);
-  transform-style: preserve-3d;
-  transition: border-color 180ms ease, box-shadow 180ms ease, transform 220ms ease;
-}
-
-/* Photo cards take their shape from the photo (aspect-ratio is set inline from the file's
-   real size), at a fixed height, so group photos are shown edge to edge. */
-.nsa-photo-stack-card {
-  flex: 0 0 auto;
-  height: clamp(230px, 24vw, 320px);
-  min-height: 0;
-}
-
-.nsa-video-stack-card {
-  display: grid;
-  gap: 16px;
-  min-height: 360px;
-  padding: 18px;
-}
-
-.nsa-photo-stack-card:nth-child(4n + 2),
-.nsa-video-stack-card:nth-child(4n + 2) {
-  transform: perspective(1100px) rotateY(4deg) translateY(18px);
-}
-
-.nsa-photo-stack-card:nth-child(4n + 3),
-.nsa-video-stack-card:nth-child(4n + 3) {
-  transform: perspective(1100px) rotateY(-2deg) translateY(-8px);
-}
-
-.nsa-photo-stack-card::before,
-.nsa-video-stack-card::before {
-  border: 1px solid rgba(255, 220, 143, 0.16);
-  border-radius: 8px;
-  content: "";
-  inset: 10px -10px -10px 10px;
-  position: absolute;
-  transform: translateZ(-14px);
-  z-index: -1;
-}
-
-.nsa-photo-stack-card:hover,
-.nsa-video-stack-card:hover {
-  border-color: rgba(255, 220, 143, 0.54);
-  box-shadow: 0 34px 100px rgba(29, 5, 8, 0.58);
-  transform: perspective(1100px) rotateY(0deg) rotateX(0deg) translateY(-8px) scale(1.02);
-  z-index: 4;
-}
-
-.nsa-photo-stack-card img {
-  object-fit: cover;
-  transition: filter 260ms ease, transform 360ms ease;
-}
-
-.nsa-photo-stack-card:hover img {
-  filter: saturate(1.14) contrast(1.05);
-  transform: scale(1.07) translateZ(24px);
-}
-
-.nsa-photo-stack-card::after {
-  background:
-    radial-gradient(circle at 24% 18%, rgba(255, 220, 143, 0.22), transparent 24%),
-    linear-gradient(180deg, rgba(29, 5, 8, 0.04), rgba(29, 5, 8, 0.9));
-  content: "";
-  inset: 0;
-  position: absolute;
-}
-
-.nsa-card-glow {
-  background: linear-gradient(120deg, transparent 18%, rgba(255, 241, 207, 0.24), transparent 48%);
-  height: 160%;
-  left: -70%;
-  position: absolute;
-  top: -30%;
-  transform: rotate(18deg);
-  transition: left 420ms ease;
-  width: 42%;
-  z-index: 3;
-}
-
-.nsa-photo-stack-card:hover .nsa-card-glow,
-.nsa-video-stack-card:hover .nsa-card-glow {
-  left: 120%;
-}
-
-.nsa-photo-stack-card > div,
-.nsa-video-stack-card > div {
-  bottom: 0;
-  left: 0;
-  padding: 18px;
-  position: absolute;
-  right: 0;
-  z-index: 4;
-}
-
-.nsa-photo-stack-card > div {
-  align-items: center;
-  display: flex;
-  gap: 8px;
-}
-
-.nsa-video-stack-card > div {
-  background: linear-gradient(180deg, rgba(67, 7, 17, 0), rgba(67, 7, 17, 0.9));
-  min-height: 122px;
-  padding-top: 52px;
-}
-
-.nsa-video-stack-card p {
+.nsa-lane-heading span {
   color: var(--nsa-muted);
-  margin: 8px 0 0;
+  font-size: 14px;
 }
 
-@keyframes nsa-gallery-drift {
-  from {
-    transform: translateX(0);
-  }
-
-  to {
-    transform: translateX(calc(-50% - 10px));
-  }
+.nsa-gallery-row {
+  display: flex;
+  gap: 16px;
+  list-style: none;
+  margin: 0 calc(var(--nsa-page-pad) * -1);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding: 0 var(--nsa-page-pad) 12px;
+  scroll-padding-inline: var(--nsa-page-pad);
+  scroll-snap-type: x mandatory;
+  scrollbar-color: var(--nsa-raised) transparent;
+  scrollbar-width: thin;
 }
 
-.nsa-media-card,
-.nsa-video-card {
-  border-radius: 8px;
-  min-height: 310px;
+.nsa-gallery-row > li {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+}
+
+.nsa-photo-card {
+  display: grid;
+  gap: 8px;
+}
+
+.nsa-photo-frame {
+  background: var(--nsa-surface);
+  border-radius: 12px;
+  height: 280px;
   overflow: hidden;
   position: relative;
-  transform-style: preserve-3d;
-  transition: box-shadow 180ms ease, transform 180ms ease;
 }
 
-.nsa-media-card {
-  border: 1px solid var(--nsa-line);
-  box-shadow: 0 18px 60px rgba(29, 5, 8, 0.34);
-}
-
-.nsa-media-card::before,
-.nsa-video-card::before,
-.nsa-recognition-photo::before {
-  background: rgba(255, 241, 207, 0.08);
-  border: 1px solid rgba(255, 220, 143, 0.16);
-  border-radius: 8px;
-  content: "";
-  inset: 8px -8px -8px 8px;
-  position: absolute;
-  transform: translateZ(-1px);
-  z-index: -1;
-}
-
-.nsa-media-card:nth-child(3n + 1)::before,
-.nsa-recognition-photo:nth-child(3n + 1)::before {
-  transform: rotate(-2deg) translateZ(-1px);
-}
-
-.nsa-media-card:nth-child(3n + 2)::before,
-.nsa-video-card:nth-child(3n + 2)::before,
-.nsa-recognition-photo:nth-child(3n + 2)::before {
-  transform: rotate(2deg) translateZ(-1px);
-}
-
-.nsa-media-card:hover,
-.nsa-video-card:hover,
-.nsa-course-card:hover,
-.nsa-term-card:hover {
-  box-shadow: 0 30px 90px rgba(29, 5, 8, 0.52);
-  transform: translateY(-6px) rotateX(2deg) rotateY(-2deg);
-}
-
-.nsa-media-card img {
+.nsa-photo-frame img {
   object-fit: cover;
-  transition: transform 280ms ease;
 }
 
-.nsa-media-card:hover img {
-  transform: scale(1.06);
-}
-
-.nsa-media-card::after {
-  background: linear-gradient(180deg, transparent 42%, rgba(29, 5, 8, 0.88));
-  content: "";
-  inset: 0;
-  position: absolute;
-}
-
-.nsa-media-card div {
-  align-items: center;
-  bottom: 0;
-  display: flex;
-  gap: 8px;
-  left: 0;
-  padding: 16px;
-  position: absolute;
-  right: 0;
-  z-index: 1;
-}
-
-.nsa-media-card svg,
-.nsa-video-card svg,
-.nsa-course-card svg,
-.nsa-term-card svg,
-.nsa-recognition-orbit svg {
-  color: var(--nsa-saffron);
+.nsa-photo-card > span,
+.nsa-video-card > span:last-child {
+  color: var(--nsa-muted);
+  font-size: 14px;
 }
 
 .nsa-video-card {
-  align-content: space-between;
-  background: rgba(67, 7, 17, 0.62);
   display: grid;
-  padding: 18px;
-  text-decoration: none;
+  gap: 4px;
+  width: 320px;
 }
 
 .nsa-video-thumb {
   align-items: center;
-  background-color: rgba(245, 164, 0, 0.14);
+  aspect-ratio: 16 / 9;
+  background-color: var(--nsa-surface);
   background-position: center;
   background-size: cover;
-  border: 1px solid rgba(255, 220, 143, 0.24);
-  border-radius: 8px;
+  border-radius: 12px;
   display: flex;
-  height: 168px;
   justify-content: center;
-  overflow: hidden;
-  position: relative;
-  transform: translateZ(18px);
-  transition: transform 220ms ease, filter 220ms ease;
-  width: 100%;
-}
-
-.nsa-video-card:hover .nsa-video-thumb {
-  filter: saturate(1.12) contrast(1.04);
-  transform: translateZ(34px) scale(1.025);
-}
-
-.nsa-video-thumb::after {
-  background: linear-gradient(180deg, rgba(29, 5, 8, 0.08), rgba(29, 5, 8, 0.66));
-  content: "";
-  inset: 0;
-  position: absolute;
+  margin-bottom: 8px;
 }
 
 .nsa-video-thumb svg {
-  background: rgba(67, 7, 17, 0.78);
-  border: 1px solid rgba(255, 220, 143, 0.4);
+  background: rgba(17, 9, 9, 0.8);
   border-radius: 50%;
   box-sizing: content-box;
-  color: #fff1cf;
-  padding: 13px;
-  position: relative;
-  z-index: 1;
+  color: var(--nsa-text);
+  padding: 14px;
+  transition: background-color var(--nsa-fast) var(--nsa-ease), color var(--nsa-fast) var(--nsa-ease);
 }
 
-.nsa-video-card div {
-  margin-top: 14px;
+.nsa-video-card strong {
+  font-weight: 500;
+  transition: color var(--nsa-fast) var(--nsa-ease);
 }
 
-.nsa-course-grid,
-.nsa-term-grid {
+.nsa-video-card:hover strong {
+  color: var(--nsa-saffron-ink);
+}
+
+.nsa-video-card:hover .nsa-video-thumb svg {
+  background: var(--nsa-saffron);
+  color: var(--nsa-on-saffron);
+}
+
+/* Courses */
+.nsa-course-grid {
   display: grid;
-  gap: 18px;
+  gap: 32px;
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-.nsa-course-card,
-.nsa-term-card {
-  min-height: 330px;
-  padding: 24px;
-  position: relative;
-  transition: box-shadow 180ms ease, transform 180ms ease;
+.nsa-course-card {
+  border-top: 1px solid var(--nsa-line-strong);
+  display: flex;
+  flex-direction: column;
+  padding-top: 24px;
 }
 
-.nsa-course-number {
-  color: rgba(255, 220, 143, 0.16);
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 4.8rem;
-  font-weight: 900;
-  line-height: 1;
-  position: absolute;
-  right: 18px;
-  top: 14px;
+.nsa-course-card h3,
+.nsa-term-card h3 {
+  font-family: var(--nsa-display);
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1.25;
+  margin: 0;
 }
 
 .nsa-course-card p {
+  flex: 1;
+  margin: 12px 0 24px;
+}
+
+.nsa-course-card strong {
   color: var(--nsa-muted);
-  line-height: 1.68;
+  font-size: 14px;
+  font-weight: 400;
 }
 
-.nsa-course-card strong,
-.nsa-term-card strong,
-.nsa-holiday-band strong,
+/* Timetable */
+.nsa-term-grid {
+  border-bottom: 1px solid var(--nsa-line);
+  display: grid;
+}
+
+.nsa-term-card {
+  align-items: baseline;
+  border-top: 1px solid var(--nsa-line);
+  display: grid;
+  gap: 8px 32px;
+  grid-template-columns: 160px 280px minmax(0, 1fr);
+  padding: 24px 0;
+}
+
+.nsa-term-card strong {
+  color: var(--nsa-text);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.nsa-term-card p {
+  margin: 0;
+}
+
+.nsa-holiday-band,
 .nsa-fee-note {
-  color: #ffe3a6;
-}
-
-.nsa-timetable {
-  background:
-    linear-gradient(135deg, rgba(245, 164, 0, 0.1), transparent 46%),
-    rgba(29, 5, 8, 0.26);
-  border: 1px solid rgba(255, 220, 143, 0.12);
-  border-radius: 8px;
-}
-
-.nsa-holiday-band {
-  align-items: center;
-  background: rgba(255, 241, 207, 0.07);
-  border: 1px solid var(--nsa-line);
-  border-radius: 8px;
-  margin-top: 18px;
-  padding: 14px;
+  color: var(--nsa-secondary);
+  margin: 24px 0 0;
 }
 
 .nsa-holiday-band span {
   color: var(--nsa-muted);
-  font-size: 0.84rem;
-  font-weight: 900;
-  text-transform: uppercase;
+  margin-right: 12px;
 }
 
 .nsa-fee-note {
-  font-weight: 800;
-  margin: 16px 0 0;
+  margin-top: 8px;
 }
 
-.nsa-accordion {
+.nsa-fee-note a {
+  color: var(--nsa-saffron-ink);
+  margin-left: 4px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Performances */
+.nsa-coming-soon {
+  align-items: start;
+}
+
+.nsa-coming-soon > div:first-child > p {
+  margin: 24px 0 0;
+}
+
+.nsa-recognition-list li {
+  color: var(--nsa-secondary);
+}
+
+.nsa-performance-stack {
   display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+
+.nsa-stack-stage {
+  aspect-ratio: 4 / 3;
+  /* Room for the two cards that peek out behind the front photo. */
+  margin: 0 32px 24px 0;
+  position: relative;
+}
+
+.nsa-stack-card {
+  background: var(--nsa-deep);
+  border-radius: 16px;
+  inset: 0;
+  overflow: hidden;
+  position: absolute;
+  transition: transform 240ms var(--nsa-ease), opacity 240ms var(--nsa-ease);
+}
+
+/* The photo is shown whole (contain) whatever its orientation; a blurred copy of the same
+   photo fills the rest of the frame so there are no empty bands. */
+.nsa-stack-card .nsa-stack-photo {
+  object-fit: contain;
+}
+
+.nsa-stack-card .nsa-stack-backdrop {
+  filter: blur(24px) brightness(0.45);
+  object-fit: cover;
+  transform: scale(1.2);
+}
+
+.nsa-stack-card.layer-0 {
+  z-index: 3;
+}
+
+.nsa-stack-card.layer-1 {
+  opacity: 0.6;
+  transform: translate(16px, 12px);
+  z-index: 2;
+}
+
+.nsa-stack-card.layer-2 {
+  opacity: 0.3;
+  transform: translate(32px, 24px);
+  z-index: 1;
+}
+
+.nsa-stack-controls {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  margin-right: 32px;
+}
+
+.nsa-stack-controls strong {
+  flex: 1;
+  font-weight: 500;
+}
+
+.nsa-stack-controls span {
+  color: var(--nsa-muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  margin-right: 8px;
+}
+
+.nsa-stack-controls button {
+  align-items: center;
+  background: var(--nsa-raised);
+  border: 1px solid var(--nsa-line);
+  border-radius: 10px;
+  color: var(--nsa-text);
+  display: inline-flex;
+  height: 44px;
+  justify-content: center;
+  transition: background-color var(--nsa-fast) var(--nsa-ease);
+  width: 44px;
+}
+
+.nsa-stack-controls button:hover {
+  background: #332122;
+}
+
+/* Contact */
+.nsa-contact {
+  align-items: start;
+}
+
+.nsa-contact > div:first-child > p {
+  margin: 24px 0 0;
+  max-width: 32rem;
+}
+
+.nsa-contact-details li a,
+.nsa-contact-details li span {
+  align-items: center;
+  color: var(--nsa-text);
+  display: inline-flex;
   gap: 12px;
+  min-height: 40px;
+  overflow-wrap: anywhere;
+}
+
+.nsa-contact-details a:hover {
+  color: var(--nsa-saffron-ink);
+}
+
+.nsa-contact-details svg {
+  color: var(--nsa-muted);
+  flex: 0 0 auto;
+}
+
+.nsa-contact-form {
+  background: var(--nsa-surface);
+  border: 1px solid var(--nsa-line);
+  border-radius: 16px;
+  display: grid;
+  gap: 20px 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 32px;
+}
+
+.nsa-contact-form label {
+  color: var(--nsa-secondary);
+  font-size: 14px;
+  gap: 8px;
+}
+
+.nsa-contact-form input,
+.nsa-contact-form textarea,
+.nsa-contact-form select {
+  background: var(--nsa-bg);
+  border: 1px solid var(--nsa-line-strong);
+  border-radius: 8px;
+  color: var(--nsa-text);
+  min-height: 44px;
+  padding: 10px 12px;
+}
+
+.nsa-contact-form input:focus,
+.nsa-contact-form textarea:focus,
+.nsa-contact-form select:focus {
+  border-color: var(--nsa-saffron);
+  outline: none;
+}
+
+.nsa-wide-field,
+.nsa-contact-form .nsa-primary-action,
+.nsa-form-status {
+  grid-column: 1 / -1;
+}
+
+.nsa-form-status {
+  color: var(--nsa-text);
+  margin: 0;
+}
+
+/* FAQs */
+.nsa-accordion {
+  border-bottom: 1px solid var(--nsa-line);
+  max-width: 880px;
 }
 
 .nsa-accordion article {
-  overflow: hidden;
+  border-top: 1px solid var(--nsa-line);
 }
 
 .nsa-accordion button {
@@ -2181,25 +2064,27 @@ html {
   border: 0;
   color: var(--nsa-text);
   display: flex;
-  font-weight: 900;
-  gap: 18px;
+  font-size: 16px;
+  font-weight: 500;
+  gap: 16px;
   justify-content: space-between;
-  min-height: 62px;
-  padding: 18px 20px;
+  min-height: 64px;
+  padding: 16px 0;
   text-align: left;
   width: 100%;
 }
 
 .nsa-accordion svg {
-  color: var(--nsa-saffron);
+  color: var(--nsa-muted);
   flex: 0 0 auto;
-  transition: transform 180ms ease;
+  transition: transform var(--nsa-fast) var(--nsa-ease);
 }
 
 .nsa-accordion p {
   display: none;
   margin: 0;
-  padding: 0 20px 20px;
+  max-width: 44rem;
+  padding: 0 0 24px;
 }
 
 .nsa-accordion article.open p {
@@ -2210,289 +2095,83 @@ html {
   transform: rotate(180deg);
 }
 
-.nsa-contact {
-  align-items: start;
-}
-
-.nsa-contact-details {
-  margin-top: 24px;
-}
-
-.nsa-contact-form {
-  display: grid;
-  gap: 14px;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  padding: 22px;
-}
-
-.nsa-contact-form input,
-.nsa-contact-form textarea,
-.nsa-contact-form select {
-  background: rgba(29, 5, 8, 0.72);
-  border-color: rgba(255, 220, 143, 0.28);
-}
-
-.nsa-wide-field,
-.nsa-contact-form .nsa-primary-action,
-.nsa-form-status {
-  grid-column: 1 / -1;
-}
-
-.nsa-form-status {
-  color: #ffe3a6;
-  margin: 0;
-}
-
-.nsa-coming-soon {
-  align-items: start;
-  margin-bottom: 42px;
-  padding: 40px 24px;
-}
-
-.nsa-recognition-list {
-  display: grid;
-  gap: 10px;
-  margin-top: 22px;
-}
-
-.nsa-recognition-list span {
-  align-items: center;
-  background: rgba(255, 241, 207, 0.07);
-  border: 1px solid rgba(255, 220, 143, 0.18);
-  border-radius: 8px;
-  color: var(--nsa-muted);
-  display: flex;
-  gap: 10px;
-  line-height: 1.45;
-  padding: 10px 12px;
-}
-
-.nsa-recognition-list svg {
-  color: var(--nsa-saffron);
-  flex: 0 0 auto;
-}
-
-.nsa-performance-stack {
-  display: grid;
-  gap: 16px;
-  min-width: 0;
-}
-
-.nsa-stack-stage {
-  aspect-ratio: 4 / 3;
-  /* Room for the two cards that peek out behind the front photo, so the stack stays inside
-     its panel and clear of the previous / next buttons. */
-  margin: 0 34px 30px 0;
-  perspective: 1300px;
-  position: relative;
-}
-
-.nsa-stack-card {
-  background: var(--nsa-deep);
-  border: 1px solid rgba(255, 220, 143, 0.32);
-  border-radius: 8px;
-  box-shadow: 0 28px 80px rgba(29, 5, 8, 0.42);
-  inset: 0;
-  overflow: hidden;
-  position: absolute;
-  transform-origin: center;
-  transition: transform 260ms ease, opacity 260ms ease;
-}
-
-.nsa-stack-card::after {
-  background: linear-gradient(180deg, transparent 58%, rgba(29, 5, 8, 0.84));
-  content: "";
-  inset: 0;
-  position: absolute;
-}
-
-/* The photo is shown whole (contain) whatever its orientation; a blurred copy of the same
-   photo fills the rest of the frame so there are no empty bands. */
-.nsa-stack-card .nsa-stack-photo {
-  object-fit: contain;
-  transition: filter 360ms ease;
-}
-
-.nsa-stack-card .nsa-stack-backdrop {
-  filter: blur(26px) brightness(0.5) saturate(1.2);
-  object-fit: cover;
-  transform: scale(1.2);
-}
-
-.nsa-stack-stage:hover .nsa-stack-card.layer-0 .nsa-stack-photo {
-  filter: saturate(1.1) contrast(1.05);
-}
-
-/* The front card sits at depth 0 so it is exactly the size of the stage. It used to be pushed
-   90px towards the viewer, which enlarged it by 7% and covered the buttons underneath. */
-.nsa-stack-card.layer-0 {
-  opacity: 1;
-  transform: rotateY(-2deg);
-  z-index: 3;
-}
-
-.nsa-stack-card.layer-1 {
-  opacity: 0.72;
-  transform: translate3d(22px, 14px, -68px) rotateZ(3deg);
-  z-index: 2;
-}
-
-.nsa-stack-card.layer-2 {
-  opacity: 0.42;
-  transform: translate3d(40px, 26px, -134px) rotateZ(5deg);
-  z-index: 1;
-}
-
-.nsa-stack-stage strong {
-  bottom: 0;
-  color: var(--nsa-text);
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(1.25rem, 2vw, 2rem);
-  left: 0;
-  padding: 24px;
-  position: absolute;
-  right: 0;
-  text-shadow: 0 12px 36px rgba(29, 5, 8, 0.9);
-  z-index: 4;
-}
-
-.nsa-stack-controls {
-  align-items: center;
-  display: flex;
-  gap: 14px;
-  justify-content: center;
-}
-
-.nsa-stack-controls button {
-  align-items: center;
-  background: rgba(255, 241, 207, 0.09);
-  border: 1px solid var(--nsa-line);
-  border-radius: 50%;
-  color: var(--nsa-text);
-  display: inline-flex;
-  height: 44px;
-  justify-content: center;
-  transition: background 180ms ease, transform 180ms ease;
-  width: 44px;
-}
-
-.nsa-stack-controls button:hover {
-  background: rgba(255, 220, 143, 0.18);
-  transform: translateY(-2px);
-}
-
-.nsa-stack-controls span {
-  color: var(--nsa-muted);
-  font-weight: 800;
-  min-width: 56px;
-  text-align: center;
-}
-
-.nsa-recognition-orbit {
-  align-items: center;
-  aspect-ratio: 1;
-  border: 1px solid rgba(255, 220, 143, 0.3);
-  border-radius: 50%;
-  display: flex;
-  justify-content: center;
-  margin-left: auto;
-  max-width: 310px;
-  position: relative;
-  width: 100%;
-}
-
-.nsa-recognition-orbit::before,
-.nsa-recognition-orbit::after {
-  border: 1px solid rgba(255, 220, 143, 0.22);
-  border-radius: 50%;
-  content: "";
-  inset: 16%;
-  position: absolute;
-  transform: rotateX(68deg);
-}
-
-.nsa-recognition-orbit::after {
-  transform: rotateY(68deg);
-}
-
-.nsa-recognition-orbit svg {
-  height: 38px;
-  position: absolute;
-  width: 38px;
-}
-
-.nsa-recognition-orbit svg:nth-child(1) {
-  left: 18%;
-  top: 20%;
-}
-
-.nsa-recognition-orbit svg:nth-child(2) {
-  right: 20%;
-  top: 44%;
-}
-
-.nsa-recognition-orbit svg:nth-child(3) {
-  bottom: 18%;
-  left: 42%;
-}
-
+/* Footer */
 .nsa-footer {
   align-items: center;
   border-top: 1px solid var(--nsa-line);
   display: flex;
-  gap: 18px;
+  gap: 24px;
   justify-content: space-between;
-  padding: 26px 24px 34px;
+  padding: 32px var(--nsa-page-pad) 40px;
 }
 
 .nsa-footer p {
   color: var(--nsa-muted);
-  margin: 10px 0 0;
+  font-size: 14px;
+  margin: 12px 0 0;
+}
+
+.nsa-socials {
+  display: flex;
+  gap: 8px;
 }
 
 .nsa-socials a {
   align-items: center;
-  background: rgba(255, 241, 207, 0.08);
   border: 1px solid var(--nsa-line);
-  border-radius: 8px;
+  border-radius: 10px;
+  color: var(--nsa-secondary);
   display: inline-flex;
-  height: 42px;
+  height: 40px;
   justify-content: center;
-  transition: background 180ms ease, transform 180ms ease;
-  width: 42px;
+  transition: background-color var(--nsa-fast) var(--nsa-ease), color var(--nsa-fast) var(--nsa-ease);
+  width: 40px;
 }
 
 .nsa-socials a:hover {
-  background: rgba(245, 164, 0, 0.16);
-  transform: translateY(-2px);
+  background: var(--nsa-raised);
+  color: var(--nsa-text);
 }
 
-@media (max-width: 1240px) {
+/* The chat launcher sits on the public page: solid saffron, no gradient or shadow. */
+.nsa-site .chat-launcher {
+  background: var(--nsa-saffron);
+  border-radius: 10px;
+  box-shadow: none;
+  font-weight: 500;
+  min-height: 44px;
+  padding: 0 16px;
+}
+
+/* Seven links and two portal buttons need about 1320px beside the brand. */
+@media (max-width: 1320px) {
   .nsa-menu-button {
     display: inline-flex;
   }
 
-  .nsa-nav {
-    align-items: center;
-  }
-
   .nsa-nav-links {
-    background: rgba(29, 5, 8, 0.96);
+    background: var(--nsa-surface);
     border: 1px solid var(--nsa-line);
-    border-radius: 8px;
-    box-shadow: var(--nsa-shadow);
+    border-radius: 14px;
     display: none;
-    left: 18px;
-    padding: 12px;
+    left: var(--nsa-page-pad);
+    padding: 8px;
     position: absolute;
-    right: 18px;
+    right: var(--nsa-page-pad);
     top: calc(100% + 8px);
   }
 
   .nsa-nav-links.open {
     display: grid;
+    gap: 2px;
   }
 
+  .nsa-nav-links .nsa-admin-link:first-of-type {
+    margin: 8px 0 0;
+  }
+}
+
+@media (max-width: 1240px) {
   .nsa-hero,
   .nsa-about-grid,
   .nsa-contact,
@@ -2500,98 +2179,124 @@ html {
     grid-template-columns: 1fr;
   }
 
-  .nsa-hero-stage {
-    min-height: 460px;
+  .nsa-hero {
+    gap: 48px;
+    min-height: 0;
   }
 
   /* One column: without a cap these 4:5 photo blocks grew to the full page width and ended
      up taller than the screen on tablets and small laptops. */
   .nsa-hero-stage,
   .nsa-about-portrait {
-    justify-self: center;
+    justify-self: start;
+    max-height: none;
     max-width: 560px;
+    min-height: 0;
     width: 100%;
   }
 
   .nsa-performance-stack {
-    justify-self: center;
     max-width: 760px;
     width: 100%;
   }
 
-  .nsa-gallery-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .nsa-course-grid {
+    grid-template-columns: 1fr;
   }
 
-  .nsa-course-grid,
-  .nsa-term-grid,
-  .nsa-recognition-gallery {
-    grid-template-columns: 1fr;
+  .nsa-term-card {
+    grid-template-columns: 120px minmax(0, 1fr);
+  }
+
+  .nsa-term-card p {
+    grid-column: 2;
   }
 }
 
 @media (max-width: 680px) {
-  .nsa-nav {
-    border-left: 0;
-    border-right: 0;
-    border-radius: 0;
-    padding: 12px 14px;
+  .nsa-site {
+    --nsa-page-pad: 16px;
   }
 
-  .nsa-brand {
-    min-width: 0;
+  .nsa-nav {
+    min-height: 64px;
   }
 
   .nsa-brand strong {
-    font-size: 0.92rem;
+    font-size: 16px;
   }
 
   .nsa-brand small {
     display: none;
   }
 
-  .nsa-hero,
-  .nsa-section {
-    padding: 50px 16px;
+  .nsa-hero {
+    padding-top: 48px;
   }
 
   .nsa-hero-copy h1 {
-    font-size: clamp(3rem, 18vw, 4.5rem);
+    font-size: 40px;
   }
 
-  .nsa-hero-actions,
-  .nsa-primary-action,
-  .nsa-secondary-action {
-    width: 100%;
+  .nsa-hero-copy > p {
+    font-size: 17px;
   }
 
-  .nsa-site {
-    --nsa-page-pad: 16px;
+  .nsa-hero-actions > a {
+    flex: 1 1 auto;
   }
 
-  .nsa-hero-stage {
-    min-height: 390px;
+  .nsa-stat-row {
+    gap: 16px;
+  }
+
+  .nsa-stat-row dd {
+    font-size: 28px;
+  }
+
+  .nsa-section {
+    padding: 64px var(--nsa-page-pad);
+  }
+
+  .nsa-section-heading {
+    margin-bottom: 32px;
+  }
+
+  .nsa-about-grid,
+  .nsa-contact,
+  .nsa-coming-soon {
+    gap: 40px;
+  }
+
+  .nsa-photo-frame {
+    height: 220px;
+  }
+
+  .nsa-video-card {
+    width: 260px;
+  }
+
+  .nsa-term-card {
+    grid-template-columns: 1fr;
+  }
+
+  .nsa-term-card p {
+    grid-column: auto;
   }
 
   /* A squarer frame suits the mix of landscape and portrait photos on a narrow screen. */
   .nsa-stack-stage {
     aspect-ratio: 1 / 1;
-    margin: 0 20px 22px 0;
+    margin: 0 20px 16px 0;
   }
 
-  .nsa-gallery-grid,
-  .nsa-contact-form,
-  .nsa-stat-row {
+  .nsa-stack-controls {
+    margin-right: 0;
+  }
+
+  .nsa-contact-form {
     grid-template-columns: 1fr;
-  }
-
-  .nsa-stat-row div {
-    width: 100%;
-  }
-
-  .nsa-media-card,
-  .nsa-video-card {
-    min-height: 260px;
+    padding: 20px;
   }
 
   .nsa-footer {
@@ -2602,14 +2307,14 @@ html {
 
 /* Legal information: footer links, enquiry form notice, privacy and cookie pages. */
 .nsa-footer-identity {
-  font-size: 0.86rem;
+  font-size: 14px;
 }
 
 .nsa-footer-identity a,
 .nsa-footer-legal a,
 .nsa-form-privacy a,
 .nsa-legal a {
-  color: #ffd36a;
+  color: var(--nsa-saffron-ink);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -2617,78 +2322,58 @@ html {
 .nsa-footer-legal {
   display: flex;
   flex-wrap: wrap;
-  font-size: 0.92rem;
+  font-size: 14px;
   gap: 8px 20px;
 }
 
 .nsa-form-privacy {
   color: var(--nsa-muted);
-  font-size: 0.86rem;
+  font-size: 14px;
   grid-column: 1 / -1;
   line-height: 1.6;
   margin: 0;
 }
 
-.nsa-legal-back {
-  align-items: center;
-  border: 1px solid var(--nsa-line);
-  border-radius: 8px;
-  color: rgba(255, 248, 233, 0.84);
-  display: inline-flex;
-  font-size: 0.8rem;
-  gap: 7px;
-  min-height: 38px;
-  padding: 8px 12px;
-  white-space: nowrap;
-}
-
-.nsa-legal-back:hover {
-  background: rgba(255, 220, 143, 0.12);
-  color: #fff8e9;
-}
-
 .nsa-legal {
   margin: 0 auto;
   max-width: 820px;
-  padding: 56px 24px 72px;
-}
-
-.nsa-legal h1,
-.nsa-legal h2 {
-  font-family: Georgia, "Times New Roman", serif;
+  padding: 64px var(--nsa-page-pad) 80px;
 }
 
 .nsa-legal h1 {
-  color: var(--nsa-text);
-  font-size: clamp(2.4rem, 6vw, 3.8rem);
-  line-height: 1;
-  margin: 0 0 14px;
+  font-size: clamp(40px, 5vw, 56px);
+  letter-spacing: -0.02em;
+  line-height: 1.08;
+  margin: 0 0 16px;
 }
 
 .nsa-legal h2 {
-  color: #ffe3a6;
-  font-size: 1.55rem;
-  line-height: 1.2;
-  margin: 44px 0 12px;
+  color: var(--nsa-text);
+  font-family: var(--nsa-display);
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1.25;
+  margin: 48px 0 12px;
 }
 
 .nsa-legal h3 {
   color: var(--nsa-text);
-  font-size: 1.05rem;
+  font-size: 16px;
+  font-weight: 500;
   margin: 24px 0 8px;
 }
 
 .nsa-legal p,
 .nsa-legal li,
 .nsa-legal dd {
-  color: var(--nsa-muted);
-  line-height: 1.72;
+  color: var(--nsa-secondary);
+  line-height: 1.7;
 }
 
 .nsa-legal ul {
   display: grid;
-  gap: 6px;
-  padding-left: 22px;
+  gap: 8px;
+  padding-left: 24px;
 }
 
 .nsa-legal code {
@@ -2698,20 +2383,20 @@ html {
 }
 
 .nsa-legal-updated {
-  font-size: 0.88rem;
-  margin: 0 0 18px;
+  font-size: 14px;
+  margin: 0 0 20px;
 }
 
 .nsa-legal-intro {
-  font-size: 1.08rem;
+  font-size: 17px;
 }
 
 .nsa-legal-card {
-  background: var(--nsa-glass);
+  background: var(--nsa-surface);
   border: 1px solid var(--nsa-line);
-  border-radius: 8px;
-  margin: 14px 0;
-  padding: 18px 20px;
+  border-radius: 12px;
+  margin: 16px 0;
+  padding: 20px;
 }
 
 .nsa-legal-card h3 {
@@ -2720,14 +2405,14 @@ html {
 
 .nsa-legal-card dl {
   display: grid;
-  gap: 6px 20px;
+  gap: 8px 20px;
   grid-template-columns: max-content minmax(0, 1fr);
   margin: 0;
 }
 
 .nsa-legal-card dt {
   color: var(--nsa-text);
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .nsa-legal-card dd {
@@ -2735,10 +2420,6 @@ html {
 }
 
 @media (max-width: 680px) {
-  .nsa-legal {
-    padding: 40px 16px 56px;
-  }
-
   .nsa-legal-card dl {
     grid-template-columns: 1fr;
   }
