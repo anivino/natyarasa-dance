@@ -6,6 +6,8 @@ import { siteContent } from "@/lib/site-content";
 export const CHAT_MODEL = "claude-haiku-5-5";
 export const MAX_MESSAGES = 12;
 export const MAX_MESSAGE_CHARS = 1000;
+// Our own replies come back with each question; max_tokens 500 keeps them well under this.
+const MAX_REPLY_CHARS = 4000;
 const VISITOR_LIMIT = 20;
 const VISITOR_WINDOW_MS = 10 * 60 * 1000;
 const DAILY_LIMIT = 300; // keeps the daily bill to a few pence
@@ -19,7 +21,7 @@ export function parseConversation(value: unknown): ChatMessage[] | null {
       (message?.role === "user" || message?.role === "assistant") &&
       typeof message.content === "string" &&
       message.content.trim() !== "" &&
-      message.content.length <= MAX_MESSAGE_CHARS,
+      message.content.length <= (message.role === "user" ? MAX_MESSAGE_CHARS : MAX_REPLY_CHARS),
   );
   if (!valid || value[0].role !== "user" || value[value.length - 1].role !== "user") return null;
   return value.map(({ role, content }) => ({ role, content }));
