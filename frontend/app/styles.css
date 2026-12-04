@@ -1274,30 +1274,46 @@ html {
   scroll-behavior: smooth;
 }
 
-/* Public site: a stage before a recital. Near-black neutrals tinted toward the maroon
-   curtain, saffron as the one accent, a thin gold temple arch framing the portraits. */
+/* Public site: the live site's theme (maroon to saffron, cream type, gold lines, the temple
+   arch pattern) with the unslop structure, and Liquid Frost glass on the panels that sit over it.
+   Every colour is light-dark(light, dark): the device setting picks one, the nav toggle can override it. */
 .nsa-site {
-  --nsa-deep: #110909;
-  --nsa-bg: #160c0d;
-  --nsa-surface: #1e1213;
-  --nsa-raised: #29191a;
-  --nsa-text: #f3ebe2;
-  --nsa-secondary: #bcaea4;
-  --nsa-muted: #978980;
-  --nsa-line: rgba(243, 235, 226, 0.09);
-  --nsa-line-strong: rgba(243, 235, 226, 0.16);
+  color-scheme: light dark;
+  --nsa-deep: #1d0508;
+  --nsa-bg: light-dark(#fff6e6, #2a0509);
+  --nsa-surface: light-dark(rgba(255, 250, 240, 0.7), rgba(67, 7, 17, 0.5));
+  --nsa-raised: light-dark(rgba(255, 241, 214, 0.8), rgba(110, 16, 36, 0.55));
+  --nsa-text: light-dark(#3a0610, #fff8e9);
+  --nsa-secondary: light-dark(#5c2a1c, #f6e3bd);
+  --nsa-muted: light-dark(#7a4527, #e9c994);
+  --nsa-line: light-dark(rgba(67, 7, 17, 0.14), rgba(255, 220, 143, 0.2));
+  --nsa-line-strong: light-dark(rgba(67, 7, 17, 0.26), rgba(255, 220, 143, 0.34));
   --nsa-saffron: #f5a400;
-  --nsa-saffron-ink: #ffbb33;
+  --nsa-saffron-ink: light-dark(#9a5400, #ffbb33);
   --nsa-on-saffron: #1d0508;
-  --nsa-arch: rgba(215, 169, 58, 0.55);
+  --nsa-arch: light-dark(rgba(163, 108, 20, 0.6), rgba(215, 169, 58, 0.55));
+  --nsa-pattern: light-dark(rgba(122, 69, 39, 0.08), rgba(255, 220, 143, 0.07));
+  --nsa-field-bg: light-dark(rgba(255, 255, 255, 0.75), rgba(29, 5, 8, 0.55));
+  --nsa-field-line: light-dark(rgba(122, 69, 39, 0.45), rgba(255, 220, 143, 0.4));
+  /* Liquid Frost */
+  --nsa-glass: light-dark(rgba(255, 250, 240, 0.55), rgba(58, 7, 16, 0.46));
+  --nsa-glass-hover: light-dark(rgba(255, 243, 220, 0.78), rgba(90, 12, 28, 0.58));
+  --nsa-glass-line: light-dark(rgba(122, 69, 39, 0.22), rgba(255, 220, 143, 0.22));
+  --nsa-glass-highlight: light-dark(rgba(255, 255, 255, 0.75), rgba(255, 248, 233, 0.12));
+  --nsa-glass-blur: 18px;
   --nsa-ease: cubic-bezier(0.2, 0, 0, 1);
   --nsa-fast: 150ms;
   --nsa-page-pad: 32px;
-  --nsa-display: var(--font-display), Georgia, "Times New Roman", serif;
-  --nsa-sans: var(--font-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  background: var(--nsa-bg);
+  --nsa-display: Georgia, "Times New Roman", serif;
+  --nsa-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background:
+    radial-gradient(circle at 18% 8%, light-dark(rgba(245, 164, 0, 0.22), rgba(245, 164, 0, 0.18)), transparent 32%),
+    radial-gradient(circle at 88% 18%, light-dark(rgba(141, 18, 48, 0.1), rgba(141, 18, 48, 0.28)), transparent 30%),
+    linear-gradient(145deg, light-dark(#fffaf0, #2a0509) 0%, light-dark(#fff1d6, #430711) 38%, light-dark(#fde3c8, #7b1027) 62%, light-dark(#f5c46a, #f5a400) 140%);
   color: var(--nsa-text);
   font-family: var(--nsa-sans);
+  isolation: isolate;
+  position: relative;
   font-size: 15px;
   line-height: 1.6;
   min-height: 100vh;
@@ -2426,6 +2442,164 @@ html {
 
   .nsa-legal-card dd {
     margin-bottom: 8px;
+  }
+}
+
+/* The live site's temple arch pattern, faint, behind everything. */
+.nsa-site::before {
+  background:
+    linear-gradient(90deg, var(--nsa-pattern) 1px, transparent 1px),
+    repeating-radial-gradient(ellipse at 50% 0%, transparent 0 38px, var(--nsa-pattern) 39px 41px, transparent 42px 88px);
+  background-size: 74px 74px, 220px 160px;
+  content: "";
+  inset: 0;
+  opacity: 0.55;
+  pointer-events: none;
+  position: absolute;
+  z-index: -1;
+}
+
+/* Liquid Frost: frosted glass on the nav, cards, questions, form and controls only. */
+.nsa-nav,
+.nsa-secondary-action,
+.nsa-course-card,
+.nsa-term-card,
+.nsa-accordion article,
+.nsa-contact-form,
+.nsa-stack-controls button,
+.nsa-socials a,
+.nsa-legal-card {
+  -webkit-backdrop-filter: blur(var(--nsa-glass-blur)) saturate(150%);
+  backdrop-filter: blur(var(--nsa-glass-blur)) saturate(150%);
+  background: var(--nsa-glass);
+  border: 1px solid var(--nsa-glass-line);
+  box-shadow: inset 0 1px 0 var(--nsa-glass-highlight);
+}
+
+.nsa-nav {
+  border-radius: 0 0 20px 20px;
+  border-top: 0;
+}
+
+.nsa-course-card,
+.nsa-term-card,
+.nsa-contact-form,
+.nsa-legal-card {
+  border-radius: 20px;
+  padding: 24px;
+}
+
+.nsa-accordion {
+  display: grid;
+  gap: 10px;
+}
+
+.nsa-accordion article {
+  border-radius: 16px;
+  padding-inline: 20px;
+  transition: background-color var(--nsa-fast) var(--nsa-ease);
+}
+
+.nsa-course-grid,
+.nsa-term-grid {
+  border: 0;
+  gap: 16px;
+}
+
+.nsa-secondary-action:hover,
+.nsa-stack-controls button:hover,
+.nsa-socials a:hover,
+.nsa-accordion article:hover {
+  background: var(--nsa-glass-hover);
+}
+
+.nsa-contact-form input,
+.nsa-contact-form textarea,
+.nsa-contact-form select {
+  background: var(--nsa-field-bg);
+  border-color: var(--nsa-field-line);
+}
+
+/* The mobile menu panel is glass too; on desktop the links sit straight on the nav. */
+@media (max-width: 1320px) {
+  .nsa-nav-links {
+    -webkit-backdrop-filter: blur(var(--nsa-glass-blur)) saturate(150%);
+    backdrop-filter: blur(var(--nsa-glass-blur)) saturate(150%);
+    background: var(--nsa-glass);
+    border: 1px solid var(--nsa-glass-line);
+    border-radius: 16px;
+  }
+}
+
+/* A visitor's choice from the nav toggle (components/theme-toggle.tsx) beats the device setting. */
+/* The page behind the public site follows the theme too: the frosted nav blurs it at the top edge. */
+body:has(> .nsa-site) {
+  background: light-dark(#fff6e6, #1d0508);
+  color-scheme: light dark;
+}
+
+:root[data-theme="light"] :is(body:has(> .nsa-site), .nsa-site) {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] :is(body:has(> .nsa-site), .nsa-site) {
+  color-scheme: dark;
+}
+
+.nsa-theme-toggle {
+  align-items: center;
+  background: transparent;
+  border: 1px solid var(--nsa-glass-line);
+  border-radius: 999px;
+  color: var(--nsa-text);
+  cursor: pointer;
+  display: inline-flex;
+  flex-shrink: 0;
+  height: 40px;
+  justify-content: center;
+  transition: background-color var(--nsa-fast) var(--nsa-ease);
+  width: 40px;
+}
+
+.nsa-nav-links,
+.nsa-legal-back {
+  margin-left: auto;
+}
+
+/* Room for the theme toggle beside seven links and two portals at desktop widths. */
+@media (min-width: 1321px) {
+  .nsa-nav {
+    gap: 20px;
+  }
+
+  .nsa-nav-links a {
+    padding: 0 7px;
+  }
+}
+
+@media (max-width: 1320px) {
+  .nsa-menu-button {
+    margin-left: auto;
+  }
+}
+
+.nsa-theme-toggle:hover {
+  background: var(--nsa-glass-hover);
+}
+
+/* Solid panels where glass cannot render or the visitor asks for less transparency. */
+@media (prefers-reduced-transparency: reduce) {
+  .nsa-site {
+    --nsa-glass: light-dark(#fff3dc, #3a0710);
+    --nsa-glass-hover: light-dark(#ffe9c2, #4e0a17);
+    --nsa-glass-blur: 0px;
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .nsa-site {
+    --nsa-glass: light-dark(#fff3dc, #3a0710);
+    --nsa-glass-hover: light-dark(#ffe9c2, #4e0a17);
   }
 }
 

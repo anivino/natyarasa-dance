@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteLogo } from "@/components/site-logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { siteContent } from "@/lib/site-content";
 
 type LegalPageProps = {
@@ -27,6 +28,7 @@ export function LegalPage({ title, intro, children }: LegalPageProps) {
           <ArrowLeft size={16} />
           Back to home
         </Link>
+        <ThemeToggle />
       </nav>
       <article className="nsa-legal">
         <p className="nsa-eyebrow">Legal information</p>

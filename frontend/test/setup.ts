@@ -23,12 +23,6 @@ vi.mock("next/image", () => ({
   }) => createElement("img", { alt, className, sizes, src }),
 }));
 
-// next/font is a build-time transform; tests only need the CSS variable names.
-vi.mock("next/font/google", () => ({
-  Fraunces: () => ({ variable: "font-display" }),
-  Instrument_Sans: () => ({ variable: "font-sans" }),
-}));
-
 vi.mock("next/link", () => ({
   default: ({
     children,

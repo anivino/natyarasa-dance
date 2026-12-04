@@ -20,6 +20,7 @@ import {
 import { ChatWidget } from "@/components/chat-widget";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteLogo } from "@/components/site-logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { siteContent } from "@/lib/site-content";
 
 const navItems = [
@@ -138,6 +139,7 @@ export default function HomePage() {
             Student portal
           </Link>
         </div>
+        <ThemeToggle />
       </nav>
 
       <section className="nsa-hero" id="home">
@@ -179,7 +181,7 @@ export default function HomePage() {
       <section className="nsa-section nsa-about" id="about">
         <div className="nsa-section-heading">
           <p className="nsa-eyebrow">About us</p>
-          <h2>Meet your teacher</h2>
+          <h2>Who teaches the classes?</h2>
         </div>
         <div className="nsa-about-grid">
           <div className="nsa-about-portrait">
@@ -215,7 +217,7 @@ export default function HomePage() {
       <section className="nsa-section nsa-gallery" id="gallery">
         <div className="nsa-section-heading">
           <p className="nsa-eyebrow">Gallery</p>
-          <h2>Anisha&apos;s performances and featured videos</h2>
+          <h2>Want to see Anisha perform?</h2>
         </div>
         <div className="nsa-gallery-showcase">
           <div className="nsa-gallery-lane">
@@ -275,7 +277,7 @@ export default function HomePage() {
       <section className="nsa-section nsa-courses" id="courses">
         <div className="nsa-section-heading">
           <p className="nsa-eyebrow">Dance courses</p>
-          <h2>Three courses, from first steps to Grade 7</h2>
+          <h2>Which course is right for me?</h2>
         </div>
         <div className="nsa-course-grid">
           {siteContent.courses.map((course) => (
@@ -291,7 +293,7 @@ export default function HomePage() {
       <section className="nsa-section nsa-timetable" id="timetable">
         <div className="nsa-section-heading">
           <p className="nsa-eyebrow">Timetable</p>
-          <h2>Three terms per year</h2>
+          <h2>When are the terms?</h2>
         </div>
         <div className="nsa-term-grid">
           {siteContent.terms.map((term) => (
@@ -314,7 +316,7 @@ export default function HomePage() {
       <section className="nsa-section nsa-coming-soon" id="performances">
         <div>
           <p className="nsa-eyebrow">Performances & recognition</p>
-          <h2>Stage work and recognition</h2>
+          <h2>Where do students perform?</h2>
           <p>
             Celebrating Natyarasa students through stage performances, class milestones, cultural
             programmes, and recognition of their progress in classical dance.
@@ -388,7 +390,7 @@ export default function HomePage() {
       <section className="nsa-section nsa-contact" id="contact">
         <div>
           <p className="nsa-eyebrow">Contact us</p>
-          <h2>Ask about classes</h2>
+          <h2>How do I join a class?</h2>
           <p>
             Students and parents are warmly invited to get in touch for class availability,
             suitable course guidance, term details, and joining information.
@@ -469,7 +471,7 @@ export default function HomePage() {
       <section className="nsa-section nsa-faqs" id="faqs">
         <div className="nsa-section-heading">
           <p className="nsa-eyebrow">FAQs</p>
-          <h2>Questions from students and parents</h2>
+          <h2>What else do parents ask?</h2>
         </div>
         <div className="nsa-accordion">
           {siteContent.faqs.map((faq, index) => (

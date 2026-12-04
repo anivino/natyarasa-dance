@@ -17,7 +17,7 @@ function youtubeVideo(id: string, title: string, description: string) {
 export const siteContent = {
   schoolName: "Natyarasa School Of Arts",
   teacherName: "Anisha Sundaram",
-  heroTitle: "Bharatanatyam and Kathak, from first steps to the stage",
+  heroTitle: "Want to learn Bharatanatyam or Kathak?",
   heroSubtitle: "Classical Indian Dance Academy by Anisha Sundaram",
   heroDescription:
     "Graded classes in two classical forms, from posture, rhythm and hand gestures in the Foundation Years to Grade 7 examinations and performances on stage.",
