@@ -5,37 +5,31 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
-  Award,
-  BookOpenCheck,
-  CalendarDays,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  GraduationCap,
   Instagram,
   Mail,
   MapPin,
   Menu,
   MessageCircle,
-  Music2,
   Phone,
   Play,
   ShieldCheck,
-  Sparkles,
-  Star,
 } from "lucide-react";
 import { ChatWidget } from "@/components/chat-widget";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteLogo } from "@/components/site-logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { siteContent } from "@/lib/site-content";
 
 const navItems = [
   ["Home", "#home"],
-  ["About Us", "#about"],
-  ["Dance Courses", "#courses"],
-  ["Time Table", "#timetable"],
-  ["Performances & Recognition", "#performances"],
-  ["Contact Us", "#contact"],
+  ["About us", "#about"],
+  ["Dance courses", "#courses"],
+  ["Timetable", "#timetable"],
+  ["Performances & recognition", "#performances"],
+  ["Contact us", "#contact"],
   ["FAQs", "#faqs"],
 ] as const;
 
@@ -50,11 +44,11 @@ function portraitFrameSizes(desktopWidth: number) {
   return `(max-width: 600px) 180vw, (max-width: 1240px) 1050px, ${desktopWidth}px`;
 }
 
-// Gallery cards have a fixed height (230px on small screens, up to 320px) and take their
+// Gallery photos have a fixed height (220px on small screens, 280px otherwise) and take their
 // width from the photo's own shape.
 function galleryCardSizes(photo: Photo) {
   const ratio = photo.width / photo.height;
-  return `(max-width: 760px) ${Math.ceil(230 * ratio)}px, ${Math.ceil(320 * ratio)}px`;
+  return `(max-width: 680px) ${Math.ceil(220 * ratio)}px, ${Math.ceil(280 * ratio)}px`;
 }
 
 // The performance stack shows each photo whole inside a 4:3 frame (1:1 on phones), so a
@@ -66,14 +60,11 @@ function stackPhotoSizes(photo: Photo) {
 }
 
 export default function HomePage() {
-  const [tilt, setTilt] = useState({ x: 0, y: 0 });
   const [openFaq, setOpenFaq] = useState(0);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [enquiryStatus, setEnquiryStatus] = useState("");
   const [activePerformance, setActivePerformance] = useState(0);
 
-  const galleryPhotoLoop = [...siteContent.gallery, ...siteContent.gallery];
-  const galleryVideoLoop = [...siteContent.videos, ...siteContent.videos];
   const currentPerformance =
     siteContent.performancePhotos[activePerformance % siteContent.performancePhotos.length];
   const performanceStack = [0, 1, 2].map(
@@ -132,7 +123,7 @@ export default function HomePage() {
           onClick={() => setMobileOpen((value) => !value)}
           type="button"
         >
-          <Menu size={20} />
+          <Menu size={18} strokeWidth={1.5} />
         </button>
         <div className={mobileOpen ? "nsa-nav-links open" : "nsa-nav-links"}>
           {navItems.map(([label, href]) => (
@@ -141,56 +132,40 @@ export default function HomePage() {
             </a>
           ))}
           <Link className="nsa-admin-link" href="/login">
-            <ShieldCheck size={15} />
+            <ShieldCheck size={16} strokeWidth={1.5} />
             Admin
           </Link>
           <Link className="nsa-admin-link" href="/student">
-            Student Portal
+            Student portal
           </Link>
         </div>
+        <ThemeToggle />
       </nav>
 
       <section className="nsa-hero" id="home">
         <div className="nsa-hero-copy">
-          <p className="nsa-eyebrow">Indian classical dance school</p>
+          <p className="nsa-eyebrow">{siteContent.heroSubtitle}</p>
           <h1>{siteContent.heroTitle}</h1>
-          <h2>{siteContent.heroSubtitle}</h2>
           <p>{siteContent.heroDescription}</p>
           <div className="nsa-hero-actions">
             <a className="nsa-primary-action" href="#contact">
-              Join a Class
-              <ArrowRight size={17} />
+              Join a class
+              <ArrowRight size={16} strokeWidth={1.5} />
             </a>
             <a className="nsa-secondary-action" href="#courses">
-              View Courses
-            </a>
-            <a className="nsa-secondary-action" href="#contact">
-              Contact Us
+              View courses
             </a>
           </div>
-          <div className="nsa-stat-row" aria-label="School highlights">
+          <dl className="nsa-stat-row" aria-label="School highlights">
             {siteContent.highlights.map(([value, label]) => (
               <div key={label}>
-                <strong>{value}</strong>
-                <span>{label}</span>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
               </div>
             ))}
-          </div>
+          </dl>
         </div>
-        <div
-          className="nsa-hero-stage"
-          onMouseMove={(event) => {
-            const rect = event.currentTarget.getBoundingClientRect();
-            const x = ((event.clientX - rect.left) / rect.width - 0.5) * 10;
-            const y = ((event.clientY - rect.top) / rect.height - 0.5) * -10;
-            setTilt({ x, y });
-          }}
-          onMouseLeave={() => setTilt({ x: 0, y: 0 })}
-          style={{
-            transform: `perspective(1200px) rotateX(${tilt.y}deg) rotateY(${tilt.x}deg)`,
-          }}
-        >
-          <div className="nsa-temple-arch" aria-hidden="true" />
+        <div className="nsa-hero-stage">
           <Image
             alt={siteContent.heroImage.alt}
             className="nsa-hero-photo"
@@ -199,21 +174,14 @@ export default function HomePage() {
             sizes={portraitFrameSizes(1170)}
             src={siteContent.heroImage.src}
           />
-          <div className="nsa-floating-card nsa-card-top">
-            <Sparkles size={16} />
-            <span>Tradition</span>
-          </div>
-          <div className="nsa-floating-card nsa-card-bottom">
-            <Music2 size={16} />
-            <span>Performance excellence</span>
-          </div>
+          <div className="nsa-temple-arch" aria-hidden="true" />
         </div>
       </section>
 
       <section className="nsa-section nsa-about" id="about">
         <div className="nsa-section-heading">
-          <p className="nsa-eyebrow">About Us</p>
-          <h2>Discover the Teacher</h2>
+          <p className="nsa-eyebrow">About us</p>
+          <h2>Who teaches the classes?</h2>
         </div>
         <div className="nsa-about-grid">
           <div className="nsa-about-portrait">
@@ -223,29 +191,25 @@ export default function HomePage() {
               sizes={portraitFrameSizes(930)}
               src={siteContent.aboutImage.src}
             />
+            <div className="nsa-temple-arch" aria-hidden="true" />
           </div>
-          <div className="nsa-glass-panel nsa-about-copy">
+          <div className="nsa-about-copy">
             <h3>{siteContent.teacherName}</h3>
             <p>
               A dedicated Indian classical dancer and teacher, Anisha Sundaram brings depth,
               precision, and artistry to every student journey across Bharatanatyam and Kathak.
             </p>
-            <div className="nsa-check-grid">
+            <ul className="nsa-check-grid">
               {siteContent.teacherHighlights.map((item) => (
-                <span key={item}>
-                  <Award size={17} />
-                  {item}
-                </span>
+                <li key={item}>{item}</li>
               ))}
-            </div>
-            <div className="nsa-qualification-row">
+            </ul>
+            <dl className="nsa-qualification-row">
+              <dt>Qualifications</dt>
               {siteContent.qualifications.map((item) => (
-                <strong key={item}>
-                  <GraduationCap size={18} />
-                  {item}
-                </strong>
+                <dd key={item}>{item}</dd>
               ))}
-            </div>
+            </dl>
           </div>
         </div>
       </section>
@@ -253,82 +217,71 @@ export default function HomePage() {
       <section className="nsa-section nsa-gallery" id="gallery">
         <div className="nsa-section-heading">
           <p className="nsa-eyebrow">Gallery</p>
-          <h2>Anisha&apos;s performances and featured videos</h2>
+          <h2>Want to see Anisha perform?</h2>
         </div>
-        <div className="nsa-gallery-showcase" aria-label="Anisha gallery photos and videos">
+        <div className="nsa-gallery-showcase">
           <div className="nsa-gallery-lane">
-            <div>
-              <span>Photos</span>
-              <strong>Performance stills</strong>
+            <div className="nsa-lane-heading">
+              <h3>Photos</h3>
+              <span>Performance stills</span>
             </div>
-            <div className="nsa-gallery-marquee" aria-label="Photo gallery carousel">
-              <div className="nsa-gallery-track">
-                {galleryPhotoLoop.map((photo, index) => (
-                  <article
-                    className="nsa-photo-stack-card"
-                    key={`${photo.image}-${index}`}
+            <ul className="nsa-gallery-row" aria-label="Performance photos">
+              {siteContent.gallery.map((photo) => (
+                <li className="nsa-photo-card" key={photo.image}>
+                  <div
+                    className="nsa-photo-frame"
                     style={{ aspectRatio: `${photo.width} / ${photo.height}` }}
                   >
-                    <span className="nsa-card-glow" aria-hidden="true" />
                     <Image
                       alt={photo.alt}
                       fill
                       sizes={galleryCardSizes(photo)}
                       src={photo.image}
                     />
-                    <div>
-                      <Sparkles size={15} />
-                      <strong>{photo.title}</strong>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            </div>
+                  </div>
+                  <span>{photo.title}</span>
+                </li>
+              ))}
+            </ul>
           </div>
           <div className="nsa-gallery-lane">
-            <div>
-              <span>Videos</span>
-              <strong>Featured recordings</strong>
+            <div className="nsa-lane-heading">
+              <h3>Videos</h3>
+              <span>Featured recordings</span>
             </div>
-            <div className="nsa-gallery-marquee reverse" aria-label="Video gallery carousel">
-              <div className="nsa-gallery-track">
-                {galleryVideoLoop.map((video, index) => (
+            <ul className="nsa-gallery-row" aria-label="Featured videos">
+              {siteContent.videos.map((video) => (
+                <li key={video.url}>
                   <a
-                    className="nsa-video-stack-card"
+                    className="nsa-video-card"
                     href={video.url}
-                    key={`${video.url}-${index}`}
                     rel="noreferrer"
                     target="_blank"
                   >
-                    <span className="nsa-card-glow" aria-hidden="true" />
                     <span
                       className="nsa-video-thumb"
                       style={{ backgroundImage: `url("${video.thumbnail}")` }}
                     >
-                      <Play size={28} />
+                      <Play size={18} strokeWidth={1.5} />
                     </span>
-                    <div>
-                      <strong>{video.title}</strong>
-                      <p>{video.description}</p>
-                    </div>
+                    <strong>{video.title}</strong>
+                    <span>{video.description}</span>
                   </a>
-                ))}
-              </div>
-            </div>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       </section>
 
       <section className="nsa-section nsa-courses" id="courses">
         <div className="nsa-section-heading">
-          <p className="nsa-eyebrow">Dance Courses</p>
-          <h2>Classical training paths with clear progression</h2>
+          <p className="nsa-eyebrow">Dance courses</p>
+          <h2>Which course is right for me?</h2>
         </div>
         <div className="nsa-course-grid">
-          {siteContent.courses.map((course, index) => (
+          {siteContent.courses.map((course) => (
             <article className="nsa-course-card" key={course.title}>
-              <span className="nsa-course-number">0{index + 1}</span>
-              <BookOpenCheck size={26} />
               <h3>{course.title}</h3>
               <p>{course.description}</p>
               <strong>{course.accent}</strong>
@@ -339,44 +292,40 @@ export default function HomePage() {
 
       <section className="nsa-section nsa-timetable" id="timetable">
         <div className="nsa-section-heading">
-          <p className="nsa-eyebrow">Time Table</p>
-          <h2>Three terms per year</h2>
+          <p className="nsa-eyebrow">Timetable</p>
+          <h2>When are the terms?</h2>
         </div>
         <div className="nsa-term-grid">
           {siteContent.terms.map((term) => (
             <article className="nsa-term-card" key={term.title}>
-              <CalendarDays size={24} />
               <h3>{term.title}</h3>
               <strong>{term.dates}</strong>
               <p>{term.focus}</p>
             </article>
           ))}
         </div>
-        <div className="nsa-holiday-band">
-          <span>Holiday notes</span>
-          {siteContent.holidays.map((holiday) => (
-            <strong key={holiday}>{holiday}</strong>
-          ))}
-        </div>
-        <p className="nsa-fee-note">{siteContent.feeNote}</p>
+        <p className="nsa-holiday-band">
+          <span>Holidays</span>
+          {siteContent.holidays.join(", ")}
+        </p>
+        <p className="nsa-fee-note">
+          {siteContent.feeNote} <a href="#contact">Ask about fees</a>
+        </p>
       </section>
 
       <section className="nsa-section nsa-coming-soon" id="performances">
         <div>
-          <p className="nsa-eyebrow">Performances & Recognition</p>
-          <h2>Stage work, recognitions, and memories</h2>
+          <p className="nsa-eyebrow">Performances & recognition</p>
+          <h2>Where do students perform?</h2>
           <p>
             Celebrating Natyarasa students through stage performances, class milestones, cultural
             programmes, and recognition of their progress in classical dance.
           </p>
-          <div className="nsa-recognition-list">
+          <ul className="nsa-recognition-list">
             {siteContent.recognitions.map((recognition) => (
-              <span key={recognition}>
-                <Star size={16} />
-                {recognition}
-              </span>
+              <li key={recognition}>{recognition}</li>
             ))}
-          </div>
+          </ul>
         </div>
         <div className="nsa-performance-stack" aria-label="Student performance gallery">
           <div className="nsa-stack-stage">
@@ -404,9 +353,12 @@ export default function HomePage() {
                 />
               </article>
             ))}
-            <strong>{currentPerformance.title}</strong>
           </div>
           <div className="nsa-stack-controls">
+            <strong>{currentPerformance.title}</strong>
+            <span>
+              {activePerformance + 1} / {siteContent.performancePhotos.length}
+            </span>
             <button
               aria-label="Previous performance photo"
               onClick={() =>
@@ -418,11 +370,8 @@ export default function HomePage() {
               }
               type="button"
             >
-              <ChevronLeft size={20} />
+              <ChevronLeft size={18} strokeWidth={1.5} />
             </button>
-            <span>
-              {activePerformance + 1} / {siteContent.performancePhotos.length}
-            </span>
             <button
               aria-label="Next performance photo"
               onClick={() =>
@@ -432,7 +381,7 @@ export default function HomePage() {
               }
               type="button"
             >
-              <ChevronRight size={20} />
+              <ChevronRight size={18} strokeWidth={1.5} />
             </button>
           </div>
         </div>
@@ -440,34 +389,43 @@ export default function HomePage() {
 
       <section className="nsa-section nsa-contact" id="contact">
         <div>
-          <p className="nsa-eyebrow">Contact Us</p>
-          <h2>Begin your Natyarasa journey</h2>
+          <p className="nsa-eyebrow">Contact us</p>
+          <h2>How do I join a class?</h2>
           <p>
             Students and parents are warmly invited to get in touch for class availability,
             suitable course guidance, term details, and joining information.
           </p>
-          <div className="nsa-contact-details">
-            <a href={`mailto:${siteContent.contact.email}`}>
-              <Mail size={18} />
-              {siteContent.contact.email}
-            </a>
-            <a href={`tel:${siteContent.contact.phoneHref}`}>
-              <Phone size={18} />
-              {siteContent.contact.phone}
-            </a>
-            <a href={`https://wa.me/${siteContent.contact.whatsappHref}`}>
-              <MessageCircle size={18} />
-              {siteContent.contact.whatsapp}
-            </a>
-            <a href={siteContent.contact.instagram} rel="noreferrer" target="_blank">
-              <Instagram size={18} />
-              @{siteContent.contact.instagramHandle}
-            </a>
-            <span>
-              <MapPin size={18} />
-              {siteContent.contact.location}
-            </span>
-          </div>
+          <ul className="nsa-contact-details">
+            <li>
+              <a href={`mailto:${siteContent.contact.email}`}>
+                <Mail size={16} strokeWidth={1.5} />
+                {siteContent.contact.email}
+              </a>
+            </li>
+            <li>
+              <a href={`tel:${siteContent.contact.phoneHref}`}>
+                <Phone size={16} strokeWidth={1.5} />
+                {siteContent.contact.phone}
+              </a>
+            </li>
+            <li>
+              <a href={`https://wa.me/${siteContent.contact.whatsappHref}`}>
+                <MessageCircle size={16} strokeWidth={1.5} />
+                {siteContent.contact.whatsapp}
+              </a>
+            </li>
+            <li>
+              <a href={siteContent.contact.instagram} rel="noreferrer" target="_blank">
+                <Instagram size={16} strokeWidth={1.5} />@{siteContent.contact.instagramHandle}
+              </a>
+            </li>
+            <li>
+              <span>
+                <MapPin size={16} strokeWidth={1.5} />
+                {siteContent.contact.location}
+              </span>
+            </li>
+          </ul>
         </div>
         <form className="nsa-contact-form" onSubmit={submitEnquiry}>
           <label>
@@ -503,8 +461,8 @@ export default function HomePage() {
             <Link href="/privacy">privacy notice</Link>.
           </p>
           <button className="nsa-primary-action" type="submit">
-            Send Inquiry
-            <ArrowRight size={17} />
+            Send inquiry
+            <ArrowRight size={16} strokeWidth={1.5} />
           </button>
           {enquiryStatus ? <p className="nsa-form-status">{enquiryStatus}</p> : null}
         </form>
@@ -513,7 +471,7 @@ export default function HomePage() {
       <section className="nsa-section nsa-faqs" id="faqs">
         <div className="nsa-section-heading">
           <p className="nsa-eyebrow">FAQs</p>
-          <h2>Questions from students and parents</h2>
+          <h2>What else do parents ask?</h2>
         </div>
         <div className="nsa-accordion">
           {siteContent.faqs.map((faq, index) => (
@@ -524,7 +482,7 @@ export default function HomePage() {
                 type="button"
               >
                 <span>{faq.question}</span>
-                <ChevronDown size={18} />
+                <ChevronDown size={18} strokeWidth={1.5} />
               </button>
               <p>{faq.answer}</p>
             </article>
