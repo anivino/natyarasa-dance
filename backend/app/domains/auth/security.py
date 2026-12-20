@@ -3,7 +3,6 @@ import hmac
 import secrets
 from dataclasses import dataclass
 
-
 PBKDF2_ALGORITHM = "pbkdf2_sha256"
 PBKDF2_ITERATIONS = 600_000
 SALT_BYTES = 16

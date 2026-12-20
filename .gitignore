@@ -36,3 +36,7 @@ deploy/caddy/config/
 
 # Database backups (student records): never commit them
 backups/
+
+.open-next/
+.wrangler/
+.dev.vars*

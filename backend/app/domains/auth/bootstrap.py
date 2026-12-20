@@ -5,7 +5,6 @@ from backend.app.domains.auth.models import AdminUser
 from backend.app.domains.auth.repository import AdminUserRepository
 from backend.app.domains.auth.security import PasswordHasher
 
-
 EMAIL_ENV = "NATYARASA_BOOTSTRAP_ADMIN_EMAIL"
 PASSWORD_ENV = "NATYARASA_BOOTSTRAP_ADMIN_PASSWORD"
 DISPLAY_NAME_ENV = "NATYARASA_BOOTSTRAP_ADMIN_DISPLAY_NAME"

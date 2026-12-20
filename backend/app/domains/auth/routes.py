@@ -23,7 +23,6 @@ from backend.app.domains.auth.schemas import (
 )
 from backend.app.domains.auth.service import AuthenticationService
 
-
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 

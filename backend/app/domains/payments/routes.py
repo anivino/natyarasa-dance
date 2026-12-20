@@ -24,7 +24,6 @@ from backend.app.domains.payments.schemas import (
 )
 from backend.app.domains.payments.service import PaymentService
 
-
 router = APIRouter(prefix="/admin/payments", tags=["payments"])
 
 
