@@ -1,0 +1,23 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"build": {
+		"command": "npm --prefix frontend ci && NEXT_PUBLIC_EMAIL_ONLY=${NEXT_PUBLIC_EMAIL_ONLY:-true} npm --prefix frontend run worker:build"
+	},
+	"main": "frontend/.open-next/worker.js",
+	"name": "natyarasa-dance-preview",
+	"compatibility_date": "2026-09-01",
+	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+	"assets": {
+		"directory": "frontend/.open-next/assets",
+		"binding": "ASSETS"
+	},
+	"services": [
+		{
+			// Self-reference service binding, the service name must match the worker name
+			// see https://opennext.js.org/cloudflare/caching
+			"binding": "WORKER_SELF_REFERENCE",
+			"service": "natyarasa-dance-preview"
+		}
+	],
+  "workers_dev": true
+}

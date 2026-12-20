@@ -15,7 +15,7 @@ No Cloudflare tokens, account IDs, or mailbox credentials are stored in this rep
 1. Install Wrangler locally if needed:
 
 ```bash
-npm install --save-dev wrangler
+npm ci
 ```
 
 2. Authenticate Wrangler:

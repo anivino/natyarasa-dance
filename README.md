@@ -432,7 +432,7 @@ cloudflare/email-routing/
 Deploy it with Wrangler:
 
 ```bash
-npm install --save-dev wrangler
+npm ci
 npx wrangler login
 npx wrangler deploy --config cloudflare/email-routing/wrangler.jsonc
 ```
@@ -799,6 +799,14 @@ Docker Compose variables for public exposure, set in `.env.public`:
 
 The OpenNext configuration in `frontend` targets `natyarasa-dance-preview` on workers.dev.
 It leaves the production Worker, domain routes and email Worker unchanged.
+
+For Cloudflare Workers Builds, select the repository root, use Node 24, leave
+the build command empty and set the deploy command to `npx wrangler deploy`.
+The root `wrangler.jsonc` installs the frontend dependencies and builds OpenNext
+before Wrangler bundles the Worker and assets. It defaults to email-only mode.
+Run `npm ci` and `npx wrangler deploy --dry-run` at the root to check this locally.
+
+For a manual deployment using the frontend configuration, follow these steps.
 
 From the repository root, with Node 24 and access to the Cloudflare account, run
 
