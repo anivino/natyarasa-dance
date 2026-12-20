@@ -797,8 +797,9 @@ Docker Compose variables for public exposure, set in `.env.public`:
 
 ## Cloudflare Workers frontend
 
-The OpenNext configuration in `frontend` targets `natyarasa-dance-preview` on workers.dev.
-It leaves the production Worker, domain routes and email Worker unchanged.
+The root configuration deploys to `natyarasa-dance`, the Worker connected to GitHub.
+Keep its WORKER_SELF_REFERENCE service name identical to the connected Worker name.
+The separate `frontend/wrangler.jsonc` targets `natyarasa-dance-preview` for manual previews.
 
 For Cloudflare Workers Builds, select the repository root, use Node 24, leave
 the build command empty and set the deploy command to `npx wrangler deploy`.

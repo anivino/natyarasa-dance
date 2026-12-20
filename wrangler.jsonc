@@ -4,7 +4,7 @@
 		"command": "npm --prefix frontend ci && NEXT_PUBLIC_EMAIL_ONLY=${NEXT_PUBLIC_EMAIL_ONLY:-true} npm --prefix frontend run worker:build"
 	},
 	"main": "frontend/.open-next/worker.js",
-	"name": "natyarasa-dance-preview",
+	"name": "natyarasa-dance",
 	"compatibility_date": "2026-09-01",
 	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
 	"assets": {
@@ -16,7 +16,7 @@
 			// Self-reference service binding, the service name must match the worker name
 			// see https://opennext.js.org/cloudflare/caching
 			"binding": "WORKER_SELF_REFERENCE",
-			"service": "natyarasa-dance-preview"
+			"service": "natyarasa-dance"
 		}
 	],
   "workers_dev": true
