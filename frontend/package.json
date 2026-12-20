@@ -11,7 +11,9 @@
     "build": "next build",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "worker:build": "opennextjs-cloudflare build",
+    "worker:deploy": "npm run worker:build && opennextjs-cloudflare deploy"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",
@@ -21,6 +23,7 @@
     "sharp": "^0.35.6"
   },
   "devDependencies": {
+    "@opennextjs/cloudflare": "^1.21.2",
     "@testing-library/jest-dom": "^6.6.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.5.0",
@@ -31,6 +34,7 @@
     "eslint-config-next": "^16.4.6",
     "jsdom": "^25.0.0",
     "typescript": "^5.6.0",
-    "vitest": "^2.1.0"
+    "vitest": "^2.1.0",
+    "wrangler": "^4.176.0"
   }
 }

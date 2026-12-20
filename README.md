@@ -794,3 +794,31 @@ Docker Compose variables for public exposure, set in `.env.public`:
 - Use managed PostgreSQL for production-like environments when available.
 - Configure Ingress TLS through your chosen ingress controller or cloud load balancer.
 - Do not expose the backend service publicly unless required; the frontend can proxy `/api/*` internally.
+
+## Cloudflare Workers frontend
+
+The OpenNext configuration in `frontend` targets `natyarasa-dance-preview` on workers.dev.
+It leaves the production Worker, domain routes and email Worker unchanged.
+
+From the repository root, with Node 24 and access to the Cloudflare account, run
+
+```sh
+cd frontend
+npm ci
+npx wrangler login
+NEXT_PUBLIC_EMAIL_ONLY=true npm run worker:build
+npx wrangler deploy --dry-run
+npx wrangler deploy
+```
+
+Email-only mode replaces the enquiry form with a mailto link. Visitors must send
+the email in their mail app. The API proxy returns 503 in this build. Chat needs
+an ANTHROPIC_API_KEY Worker secret and stays disabled without it.
+
+For the full application keep FastAPI and PostgreSQL running separately.
+Restore the tunnel or use a dedicated HTTPS origin serving /api paths. Verify
+GET /api/public/school/enquiries returns FastAPI's 405 for the POST-only route.
+Never point the proxy back to this Worker. Set NATYARASA_FRONTEND_API_BASE_URL
+to the origin without /api in the Worker configuration under vars. Remove
+NEXT_PUBLIC_EMAIL_ONLY from the build environment and run npm run worker:deploy.
+Check enquiries and authenticated flows before changing any production routes.

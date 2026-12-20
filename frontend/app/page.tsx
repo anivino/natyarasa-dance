@@ -99,7 +99,11 @@ export default function HomePage() {
       return;
     }
     if (!response.ok) {
-      setEnquiryStatus("Please add an email or phone number and try again.");
+      setEnquiryStatus(
+        response.status === 422 || response.status === 400
+          ? "Please check your details and include an email or phone number."
+          : `Sorry, your inquiry could not be sent. Please email ${siteContent.contact.email}.`,
+      );
       return;
     }
     formElement.reset();
@@ -427,6 +431,14 @@ export default function HomePage() {
             </li>
           </ul>
         </div>
+        {process.env.NEXT_PUBLIC_EMAIL_ONLY === "true" ? (
+          <div className="nsa-contact-form">
+            <p className="nsa-wide-field">For class enquiries, include your preferred course and availability. Under 18? Please ask a parent or guardian to contact us.</p>
+            <a className="nsa-primary-action nsa-wide-field" href={`mailto:${siteContent.contact.email}?subject=Class%20enquiry`}>
+              Email the school <Mail size={16} />
+            </a>
+          </div>
+        ) : (
         <form className="nsa-contact-form" onSubmit={submitEnquiry}>
           <label>
             <span>Name</span>
@@ -464,8 +476,9 @@ export default function HomePage() {
             Send inquiry
             <ArrowRight size={16} strokeWidth={1.5} />
           </button>
-          {enquiryStatus ? <p className="nsa-form-status">{enquiryStatus}</p> : null}
+          {enquiryStatus ? <p role="status" className="nsa-form-status">{enquiryStatus}</p> : null}
         </form>
+        )}
       </section>
 
       <section className="nsa-section nsa-faqs" id="faqs">

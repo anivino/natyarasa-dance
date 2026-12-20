@@ -1,8 +1,8 @@
+from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from datetime import date
 
 from backend.app.core.config import Settings, get_settings
 from backend.app.db.session import get_db_session
@@ -21,9 +21,9 @@ from backend.app.domains.school_operations.schemas import (
     ClassEnquiryResponse,
     ClassEnquiryUpdateRequest,
     ClassListResponse,
+    ClassReminderCreateRequest,
     ClassResponse,
     ClassUpdateRequest,
-    ClassReminderCreateRequest,
     CommunicationReminderCreatedResponse,
     CommunicationReminderListResponse,
     CommunicationReminderResponse,
@@ -49,8 +49,8 @@ from backend.app.domains.school_operations.schemas import (
     StudentAssignmentResponse,
     StudentCreateRequest,
     StudentListResponse,
-    StudentPortalInviteCreateRequest,
     StudentPortalInviteCreatedResponse,
+    StudentPortalInviteCreateRequest,
     StudentResponse,
     StudentUpdateRequest,
     TeacherCreateRequest,
@@ -59,7 +59,6 @@ from backend.app.domains.school_operations.schemas import (
     TeacherUpdateRequest,
 )
 from backend.app.domains.school_operations.service import SchoolOperationsService
-
 
 router = APIRouter(prefix="/admin/school", tags=["school operations"])
 public_router = APIRouter(prefix="/public/school", tags=["public school"])

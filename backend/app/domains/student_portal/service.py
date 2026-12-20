@@ -175,13 +175,13 @@ class StudentPortalService:
         ).all()
 
         payments: list[StudentPortalPayment] = []
-        total_due = Decimal("0")
-        total_paid = Decimal("0")
-        total_outstanding = Decimal("0")
+        total_due = Decimal(0)
+        total_paid = Decimal(0)
+        total_outstanding = Decimal(0)
         for payment in rows:
-            amount_due = payment.amount_due or Decimal("0")
-            amount_paid = payment.amount_paid or Decimal("0")
-            balance_due = max(amount_due - amount_paid, Decimal("0"))
+            amount_due = payment.amount_due or Decimal(0)
+            amount_paid = payment.amount_paid or Decimal(0)
+            balance_due = max(amount_due - amount_paid, Decimal(0))
             total_due += amount_due
             total_paid += amount_paid
             total_outstanding += balance_due

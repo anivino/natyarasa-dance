@@ -335,6 +335,6 @@ class RegistrationRecordRepository:
 
 
 def archive_record(record: object, archived_at) -> object:
-    setattr(record, "status", ARCHIVED_STATUS)
-    setattr(record, "archived_at", archived_at)
+    record.status = ARCHIVED_STATUS
+    record.archived_at = archived_at
     return record

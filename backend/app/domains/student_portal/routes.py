@@ -27,7 +27,6 @@ from backend.app.domains.student_portal.service import (
     StudentPortalService,
 )
 
-
 router = APIRouter(prefix="/student", tags=["student portal"])
 
 

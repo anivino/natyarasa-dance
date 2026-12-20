@@ -256,8 +256,8 @@ class PaymentService:
         return student
 
     def _archive(self, record: object) -> None:
-        setattr(record, "status", ARCHIVED_STATUS)
-        setattr(record, "archived_at", datetime.now(UTC))
+        record.status = ARCHIVED_STATUS
+        record.archived_at = datetime.now(UTC)
 
     def _commit(self, record):
         self._session.commit()
